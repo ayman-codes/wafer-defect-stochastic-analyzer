@@ -68,22 +68,33 @@ Each phase builds on its predecessor. By Phase 6, the system doesn't just model 
 
 ## Quick Start
 
+Each phase is self-contained (`src/` + `tests/` + its own `requirements.txt`). Run a phase **from its own folder** — phase 06 loads `./data` relative to the working directory. (Folder names start with a digit, so `python -m 01_…` does not work; invoke the script path instead.)
+
 ```bash
-# Clone
-git clone https://github.com/Ayman-codes/wafer-defect-stochastic-analyzer.git
+git clone https://github.com/ayman-codes/wafer-defect-stochastic-analyzer.git
 cd wafer-defect-stochastic-analyzer
+python -m venv venv
+# Windows: venv\Scripts\activate   |   macOS/Linux: source venv/bin/activate
 
-# Set up (each module has its own requirements)
-python -m venv venv && source venv/bin/activate   # or venv\Scripts\activate on Windows
+# Phase 1 — DTMC baseline
+cd 01_dtmc_baseline && pip install -r requirements.txt && python src/main.py && cd ..
 
-# Run any phase — e.g. Phase 1 DTMC
-pip install -r 01_dtmc_baseline/requirements.txt
-python -m 01_dtmc_baseline.src.main
+# Phase 6 — HnMM capstone (XGBoost student)
+cd 06_HnMM_advanced_inference && pip install -r requirements.txt && python src/main.py && cd ..
 
-# Run the capstone (Phase 6: HnMM + XGBoost)
-pip install -r 06_HnMM_advanced_inference/requirements.txt
-python -m 06_HnMM_advanced_inference.src.main
+# Tests for one phase, e.g. phase 5 (HMM)
+pytest 05_hmm_inference/tests/ -v
 ```
+
+**Verified examples (pinned in the test suites):**
+
+| Phase | Check | Expected |
+|---|---|---|
+| 01 DTMC steady state, `P=[[0.6,0.4],[0.3,0.7]]` | Limiting distribution | `[0.428571, 0.571429]` |
+| 02 CTMC analytical, `Q=[[-0.5,0.5],[1/3,-1/3]]`, t=8 | `pi0 · expm(Qt)` | `[0.40076, 0.59923]` |
+| 03 GSPN throughput | Steady state; S0→S1 / production rates | `7/17, 10/17`; `0.0588, 0.5882` |
+| 05 HMM forward, `[Defect, Defect, Defect]` | Sequence probability | `0.0004595` |
+| 05 HMM Viterbi, `[OK, OK, OK]` | Most likely path + probability | `[1, 1, 1]`, `0.1680455` |
 
 ---
 
