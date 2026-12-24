@@ -4,10 +4,6 @@
 Establish the baseline state-space probability distribution. This module computes transient system states and long-term equilibrium (steady-state) to mathematically prove the baseline operational defect rate before failure.
 
 
-<center><img src="dtmc_description.jpg" width="400" height="575" ></center>
-
-
-
 ## System Parameters
 * **State Space:** $S = \{S_0, S_1\}$ (Representing active upstream sources)
 **Initial State:** $\pi_0 = [1.0, 0.0]$ 
@@ -20,6 +16,10 @@ Establish the baseline state-space probability distribution. This module compute
 * **`simulator.py`**: A Markov Chain Monte Carlo (MCMC) engine. Executes localized random walks to generate empirical validation for the theoretical matrix limits.
 
 ## Deployment
+Install the root package once from the repository root (see the root Quick Start), then run the legacy script path from the repository root:
+
 ```bash
-pip install -r requirements.txt
-python src/main.py
+pip install -e ".[dev]"
+python 01_dtmc_baseline/src/main.py
+python -m pytest tests/core/test_dtmc.py
+```

@@ -38,7 +38,7 @@ Six engines. One escalating analytical arc.
 |---|--------|-----------|---------------|
 | 01 | `dtmc_baseline` | **Discrete-Time Markov Chain** | Foundational state transitions, steady-state distributions |
 | 02 | `ctmc_kinetics` | **Continuous-Time Markov Chain** | Time-dependent failure rates, uniformization convergence |
-| 03 | `gspn_concurrency` | **Generalized Stochastic Petri Net** | Async material flow, throughput analysis |
+| 03 | `gspn_concurrency` | **GSPN-inspired CTMC bridge** | Async material flow, throughput analysis |
 | 04 | `proxel_state_exploration` | **Proxel (Probability Element)** | Non-exponential inter-arrivals via Race-Age discrete simulation |
 | 05 | `hmm_inference` | **Hidden Markov Model** | Mapping observable outputs → hidden machine states (Forward, Viterbi, Beam) |
 | 06 | `HnMM_advanced_inference` | **Hidden non-Markovian Model + ML** | Full Teacher-Student pipeline: HnMM ground-truth labeling → XGBoost real-time classifier |
@@ -68,22 +68,23 @@ Each phase builds on its predecessor. By Phase 6, the system doesn't just model 
 
 ## Quick Start
 
-Each phase is self-contained (`src/` + `tests/` + its own `requirements.txt`). Run a phase **from its own folder** — phase 06 loads `./data` relative to the working directory. (Folder names start with a digit, so `python -m 01_…` does not work; invoke the script path instead.)
+Canonical code lives in the installed `wafer_stochastic` package under `src/`; the phase folders keep thin script shims at their legacy paths. Run everything from the repository root (folder names start with a digit, so `python -m 01_…` does not work; invoke the script path instead).
 
 ```bash
 git clone https://github.com/ayman-codes/wafer-defect-stochastic-analyzer.git
 cd wafer-defect-stochastic-analyzer
-python -m venv venv
-# Windows: venv\Scripts\activate   |   macOS/Linux: source venv/bin/activate
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"
 
 # Phase 1 — DTMC baseline
-cd 01_dtmc_baseline && pip install -r requirements.txt && python src/main.py && cd ..
+python 01_dtmc_baseline/src/main.py
 
-# Phase 6 — HnMM capstone (XGBoost student)
-cd 06_HnMM_advanced_inference && pip install -r requirements.txt && python src/main.py && cd ..
+# Phase 6 — HnMM capstone (XGBoost student); writes outputs/phase06/
+python 06_HnMM_advanced_inference/src/main.py
 
-# Tests for one phase, e.g. phase 5 (HMM)
-pytest 05_hmm_inference/tests/ -v
+# Test suites (core, implementer, tester)
+python -m pytest tests/
 ```
 
 **Verified examples (pinned in the test suites):**
@@ -102,35 +103,43 @@ pytest 05_hmm_inference/tests/ -v
 
 ```
 wafer-defect-stochastic-analyzer/
-├── 01_dtmc_baseline/          # DTMC engine + MCMC visualizer
-├── 02_ctmc_kinetics/          # CTMC engine + convergence sweep + rate diagram
-├── 03_gspn_concurrency/       # GSPN → CTMC bridge + throughput analysis
-├── 04_proxel_state_exploration/ # Race-Age Proxel simulation + hazard physics
-├── 05_hmm_inference/          # Forward, Viterbi, Beam Search
-├── 06_HnMM_advanced_inference/ # HnMM labeling + feature engineering + XGBoost
-├── system_description.png      # Architecture diagram
-└── LICENSE
+├── src/wafer_stochastic/      # Canonical package: dtmc, ctmc, hmm_solver,
+│                              # proxel_sim/engine/physics, hnmm_proxel/
+│                              # features/classifier, data/protocols.csv
+├── 01_dtmc_baseline/          # Legacy script shims + MCMC visualizer
+├── 02_ctmc_kinetics/          # Legacy shims + convergence sweep + rate diagram
+├── 03_gspn_concurrency/       # GSPN-inspired CTMC bridge shims + figures
+├── 04_proxel_state_exploration/ # Race-Age Proxel legacy shims
+├── 05_hmm_inference/          # Forward, Viterbi, Beam Search shims
+├── 06_HnMM_advanced_inference/ # HnMM labeling + XGBoost legacy shims
+├── tests/                     # core/ (21 migrated) · implementer_tests/ · tester_tests/
+├── scripts/bad_code_scanner.py
+├── .githooks/                 # Shared quality gate + hook launchers
+├── .github/workflows/quality.yml
+├── pyproject.toml             # Single dependency/configuration source
+├── system_description.png     # Architecture diagram
+└── LICENSE                    # MIT
 ```
 
-Each module follows: `src/` (engine + main) · `tests/` · `README.md` · `requirements.txt`
+Phase folders contain thin re-export/script shims preserving legacy import names and entrypoint paths; implementations live in the package.
 
 ---
 
 ## Testing
 
 ```bash
-# Run all tests
-pytest */tests/ -v
+# Run all test suites from the repository root
+python -m pytest tests/
 
-# Or per-module
-pytest 01_dtmc_baseline/tests/ -v
+# Or one migrated core suite, e.g. phase 5 (HMM)
+python -m pytest tests/core/test_hmm.py -v
 ```
 
 ---
 
 ## License
 
-MIT — with an [anti-plagiarism clause](./LICENSE). Use it, learn from it, build on it. Don't submit it as your own coursework.
+MIT — see [LICENSE](./LICENSE).
 
 <div align="center">
 

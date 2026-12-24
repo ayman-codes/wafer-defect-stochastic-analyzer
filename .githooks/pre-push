@@ -1,6 +1,13 @@
 #!/usr/bin/env sh
 set -eu
-if command -v python >/dev/null 2>&1; then
-  exec python .githooks/quality_gate.py
+cd "$(dirname "$0")/.."
+if [ -x ".venv/Scripts/python.exe" ]; then
+  exec ".venv/Scripts/python.exe" ".githooks/quality_gate.py" --mode pre-push "$@"
 fi
-exec python3 .githooks/quality_gate.py
+if [ -x ".venv/bin/python" ]; then
+  exec ".venv/bin/python" ".githooks/quality_gate.py" --mode pre-push "$@"
+fi
+if command -v python >/dev/null 2>&1; then
+  exec python ".githooks/quality_gate.py" --mode pre-push "$@"
+fi
+exec python3 ".githooks/quality_gate.py" --mode pre-push "$@"

@@ -44,6 +44,11 @@
       "effect": "deny"
     },
     {
+      "action": "read",
+      "resource": ".opencode/progress/todo_implementer.md",
+      "effect": "deny"
+    },
+    {
       "action": "glob",
       "resource": "*",
       "effect": "allow"
@@ -105,6 +110,11 @@
     },
     {
       "action": "shell",
+      "resource": "*todo_implementer.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
       "resource": "*git commit*",
       "effect": "ask"
     },
@@ -153,7 +163,7 @@
     },
     "implementer": {
       "mode": "primary",
-      "description": "Implementer: executes phase_contract.md and todo_implementer.md, writes implementer_test_* suites, maintains the Repository structure tree in .opencode/STATE.md, and logs Git-SHA receipts to synced.md without viewing tester artifacts.",
+      "description": "Implementer: follows read-only assignments, maintains STATE.md, reports receipts in synced.md, and can execute approved Git closeout without viewing Tester artifacts.",
       "permissions": [
         {
           "action": "skill",
@@ -189,6 +199,16 @@
           "action": "read",
           "resource": ".opencode/progress/todo_tester.md",
           "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/progress/todo_implementer.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "tests/core/**",
+          "effect": "allow"
         },
         {
           "action": "read",
@@ -232,12 +252,7 @@
         },
         {
           "action": "edit",
-          "resource": "0*/src/**",
-          "effect": "allow"
-        },
-        {
-          "action": "edit",
-          "resource": "0*/tests/**",
+          "resource": "tests/core/**",
           "effect": "allow"
         },
         {
@@ -252,23 +267,18 @@
         },
         {
           "action": "edit",
-          "resource": ".opencode/STATE.md",
-          "effect": "allow"
+          "resource": ".opencode/**",
+          "effect": "deny"
         },
         {
           "action": "edit",
-          "resource": ".opencode/progress/todo_implementer.md",
+          "resource": ".opencode/STATE.md",
           "effect": "allow"
         },
         {
           "action": "edit",
           "resource": ".opencode/progress/synced.md",
           "effect": "allow"
-        },
-        {
-          "action": "edit",
-          "resource": ".opencode/progress/todo_tester.md",
-          "effect": "deny"
         },
         {
           "action": "edit",
@@ -282,18 +292,28 @@
         },
         {
           "action": "edit",
-          "resource": ".opencode/rules.md",
-          "effect": "deny"
-        },
-        {
-          "action": "edit",
-          "resource": ".opencode/project_plan.md",
-          "effect": "deny"
-        },
-        {
-          "action": "edit",
           "resource": ".githooks/**",
           "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".githooks/quality_gate.py",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".githooks/pre-commit",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".githooks/pre-push",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".gitignore",
+          "effect": "allow"
         },
         {
           "action": "edit",
@@ -304,6 +324,16 @@
           "action": "edit",
           "resource": "AGENTS.md",
           "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git push*",
+          "effect": "allow"
         },
         {
           "action": "shell",
@@ -324,7 +354,7 @@
     },
     "tester-phase-a": {
       "mode": "primary",
-      "description": "Tester Phase A: writes code-blind tests strictly from phase_contract.md and todo_tester.md without reading source or implementer tests; on clean pass prepares and executes the user-approved git commit and push.",
+      "description": "Tester Phase A: writes code-blind tests, reconciles STATE.md from receipts, and can execute user-approved Git closeout on pass.",
       "permissions": [
         {
           "action": "skill",
@@ -392,6 +422,16 @@
           "effect": "allow"
         },
         {
+          "action": "read",
+          "resource": "tests/tester_tests/**",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "tests/core/**",
+          "effect": "allow"
+        },
+        {
           "action": "glob",
           "resource": "*",
           "effect": "deny"
@@ -409,6 +449,16 @@
         {
           "action": "glob",
           "resource": ".opencode/skills/**",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "tests/tester_tests/**",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "tests/core/**",
           "effect": "allow"
         },
         {
@@ -437,6 +487,21 @@
           "effect": "allow"
         },
         {
+          "action": "edit",
+          "resource": "tests/tester_tests/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "tests/core/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".gitignore",
+          "effect": "allow"
+        },
+        {
           "action": "shell",
           "resource": "*",
           "effect": "deny"
@@ -444,6 +509,11 @@
         {
           "action": "shell",
           "resource": "*pytest*tester_test_*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*ruff *tester_test_*",
           "effect": "allow"
         },
         {
@@ -463,19 +533,29 @@
         },
         {
           "action": "shell",
-          "resource": "*git commit*",
-          "effect": "ask"
+          "resource": "git diff --cached --name-*",
+          "effect": "allow"
         },
         {
           "action": "shell",
-          "resource": "*git push*",
-          "effect": "ask"
+          "resource": "git config --local --get core.hooksPath",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git push*",
+          "effect": "allow"
         }
       ]
     },
     "tester-phase-b": {
       "mode": "primary",
-      "description": "Tester Phase B: audits source after a Phase A failure without reading implementer tests; fixes test alignment and small bugs directly, escalates major bugs to Orchestrator, and handles the user-approved git commit and push on pass.",
+      "description": "Tester Phase B: audits after a Phase A failure, reconciles STATE.md, and can execute user-approved Git closeout on pass without reading Implementer tests.",
       "permissions": [
         {
           "action": "skill",
@@ -508,9 +588,29 @@
           "effect": "deny"
         },
         {
+          "action": "read",
+          "resource": "tests/tester_tests/**",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "tests/core/**",
+          "effect": "allow"
+        },
+        {
           "action": "glob",
           "resource": "*implementer_test_*",
           "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "tests/tester_tests/**",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "tests/core/**",
+          "effect": "allow"
         },
         {
           "action": "grep",
@@ -534,12 +634,12 @@
         },
         {
           "action": "edit",
-          "resource": "0*/src/**",
+          "resource": "tests/core/**",
           "effect": "allow"
         },
         {
           "action": "edit",
-          "resource": "0*/tests/**",
+          "resource": "tests/tester_tests/**",
           "effect": "allow"
         },
         {
@@ -584,6 +684,11 @@
         },
         {
           "action": "edit",
+          "resource": ".gitignore",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
           "resource": "opencode.json",
           "effect": "deny"
         },
@@ -591,6 +696,36 @@
           "action": "edit",
           "resource": "AGENTS.md",
           "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git add*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff --cached --name-*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git config --local --get core.hooksPath",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git push*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*ruff *tester_test_*",
+          "effect": "allow"
         },
         {
           "action": "shell",

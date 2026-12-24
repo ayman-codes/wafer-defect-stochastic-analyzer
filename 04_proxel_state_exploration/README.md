@@ -16,3 +16,11 @@ The system evaluates a stochastic quality tester processing items from two async
 ## Architecture
 - **Proxel Engine**: Replaces traditional DES or Markov Chain generation with Probability Elements (Proxels) to track continuous age variables concurrently.
 - **Midpoint Rule Integration**: Samples the instantaneous rate function (IRF) at $\tau + \Delta t / 2$ to mitigate numerical instability during the $O(n)$ state expansion.
+
+## Deployment
+Install the root package once from the repository root (see the root Quick Start), then run:
+
+```bash
+python 04_proxel_state_exploration/src/main.py
+python -m pytest tests/core/test_proxel.py
+```

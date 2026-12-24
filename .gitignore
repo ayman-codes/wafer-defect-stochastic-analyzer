@@ -28,12 +28,16 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Multi-agent workflow locals (only STATE.md, rules.md, project_plan.md, skills/ under .opencode/ are tracked)
+/outputs/
+scripts/temp/
+*.egg-info/
+/build/
+/dist/
+/bad_code_scanner.py
+.uvpython/
+
+# Local workflow receipts and references
 .opencode/progress/
-.opencode/scout_report.md
-.opencode/refine_*.md
-.opencode/agent-todo.md
-.opencode/template/
 .reference/
 .env
 .env.*

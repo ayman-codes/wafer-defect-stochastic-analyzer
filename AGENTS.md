@@ -5,13 +5,13 @@
 Before planning, editing code, or running any command, read these files in order:
 
 1. **`.opencode/rules.md`** — Binding operational, audit, domain, quality-gate, and publication rules. Never cite a rule from memory.
-2. **`.opencode/STATE.md`** — Live operational truth, verified artifact ledger, and the tree-formatted **`## Repository structure`** map (with brief descriptions of every tracked file). Always consult `Repository structure` first; do not grep or glob across the repository unless a path is missing or verification requires it.
+2. **`.opencode/STATE.md`** — When a file map is needed, read only **`## Repository structure`** before searching the repository. Read the other sections only when preparing an approved update.
 3. **Role handoff files in `.opencode/progress/`:**
-   - **Orchestrator:** reads `.opencode/progress/synced.md` and `.opencode/project_plan.md` on demand.
+   - **Orchestrator:** reads `.opencode/progress/synced.md` and `.opencode/project_plan.md` on demand. Authors the Implementer ToDo without reading it back.
    - **Implementer:** reads `.opencode/progress/phase_contract.md` (when present) and `.opencode/progress/todo_implementer.md`.
    - **Tester:** reads `.opencode/progress/phase_contract.md` and `.opencode/progress/todo_tester.md` only.
 
-*Load on demand only (never at startup):* `.opencode/project_plan.md`, `.reference/` (cloned reference repos and downloaded research papers), `scout_report.md`, `.opencode/refine_wafer-defect-stochastic-analyzer.md` (kept verbatim), and historical logs.
+Use `.opencode/project_plan.md` for the roadmap and `.reference/` only when relevant to the task.
 
 ---
 
@@ -19,8 +19,8 @@ Before planning, editing code, or running any command, read these files in order
 
 A six-phase stochastic pipeline that identifies which of two upstream wafer sources causes defects from incomplete tester logs (timestamps + binary OK/Defect): DTMC → CTMC → GSPN-bridge → Proxel Race-Age → HMM → HnMM + XGBoost teacher-student. GitHub: `github.com/ayman-codes/wafer-defect-stochastic-analyzer` (public-intent portfolio repo).
 
-- **Active focus:** Bootstrap complete. Next stages (one at a time, Orchestrator-planned): (1) hygiene cleanup + hook activation, (2) W-A3 migration to installable package `src/wafer_stochastic/` + root `tests/core/` + CI (1:1, Track-B1 defects untouched). See `.opencode/project_plan.md`.
-- **Visibility & confidentiality:** Public portfolio code; licence story is currently contradictory (`LICENSE` vs README MIT badge vs phase-06 headers) — human decision pending in `project_plan.md`, do not pick one unilaterally. Never read/display `.env` or secret values (key names only).
+- **Active focus:** Verify and close out W-A3 before running the Track B1 baseline. See `.opencode/STATE.md` for the current repository map.
+- **Visibility & confidentiality:** Public portfolio code; plain MIT approved. Never read/display `.env` or secret values (key names only).
 
 ---
 
@@ -30,30 +30,34 @@ The named agents are primary roles; switch explicitly between them. Tool permiss
 
 ### Orchestrator
 - Brainstorms with the user in plain, direct English; clarifies design decisions before committing to a stage.
+- Offloads codebase discovery, multi-file audits, `.reference/` reading, and diff/log summaries to `local-scout` by default (including parallel sub-agent calls) to keep frontier context lean.
 - Evaluates candidate external repositories and academic papers with the user via MCPs for complex tasks; once selected, ensures they are cloned/downloaded into `.reference/` so downstream agents read them locally instead of repeating MCP queries.
 - Plans **only one stage at a time** to prevent context bloat.
-- Writes `.opencode/progress/phase_contract.md` (exact public interfaces, input/output schemas, valid/invalid/edge expectations) plus `.opencode/progress/todo_implementer.md` (always including a ToDo item to update `## Repository structure` in `.opencode/STATE.md`) and `.opencode/progress/todo_tester.md`.
-- Reconciles verified results, updates `.opencode/STATE.md` (with user approval), and cleans up `.opencode/progress/` after Tester pass before starting the next phase.
+- Writes `.opencode/progress/phase_contract.md` and both role ToDos. The Implementer ToDo is read only by the assigned Implementer.
+- Reconciles results and retires the local handoffs after Tester verifies CI.
 
 ### Implementer
-- Follows `.opencode/progress/phase_contract.md` and `.opencode/progress/todo_implementer.md`, ticking `- [x]` only after verification.
+- Follows `.opencode/progress/phase_contract.md` and `.opencode/progress/todo_implementer.md`; reports progress in `.opencode/progress/synced.md` without editing either assignment.
+- Uses `local-scout` extensively for read-only exploration, call-site tracing, `.reference/` lookups, and verbose test/lint log triage; pulls directly into frontier context only the exact target sections being edited or verified.
 - Writes implementation tests in `tests/implementer_tests/implementer_test_<task>.py`. **Never** reads, edits, or runs `tests/tester_tests/tester_test_*.py`, legacy auditor suites, or `.opencode/progress/todo_tester.md`.
-- **Immutable existing tests & hooks:** Never delete, weaken, or skip pre-existing tracked tests or `.githooks/` checks unless explicitly authorized in `phase_contract.md`.
-- **Mandatory `STATE.md` tree upkeep:** Updates **only** the `## Repository structure` tree in `.opencode/STATE.md` whenever adding, moving, or removing files/directories (tree layout with a concise description per file; omit caches, `.reference/`, weights, and secrets).
-- Writes structured stage results, blockers, and Git-SHA evidence receipts into `.opencode/progress/synced.md`.
+- **Immutable existing tests & hooks:** Never delete, weaken, or skip pre-existing tracked tests (`tests/core/`) or `.githooks/` checks unless explicitly authorized in `phase_contract.md`.
+- Updates `.opencode/STATE.md` from verified changes and records progress and evidence in `.opencode/progress/synced.md`. May execute an assigned, explicitly approved Git closeout.
 
 ### Tester
-- **Phase A (Code-Blind):** Writes independent `tests/tester_tests/tester_test_<task>.py` strictly from `phase_contract.md` and `todo_tester.md`. **Never** reads `src/`, `0*/src/`, `scripts/`, `todo_implementer.md`, or `tests/implementer_tests/`. Runs only selected blind tests with tracebacks/output suppressed (`pytest --tb=no -q <file>`). A clean first run passes Phase A.
-- **Phase B (Audit on Failure):** Only after recording a Phase A failure, switches to audit mode, inspects `src/` (temporarily also `0*/src/` until W-A3 migration completes) to separate test misalignment from implementation bugs, fixes test alignment errors and small bugs directly, and logs major implementation bugs in `.opencode/progress/synced.md` to return to the Orchestrator → Implementer → Tester loop. **Still never reads `tests/implementer_tests/`.**
-- **Post-Pass Git Closeout:** Once tests pass and the working tree is verified, Tester prepares the exact list of files to stage/commit, files to ignore/leave untracked, and a draft commit message for user approval. After explicit user approval, Tester executes the commit and push (guarded by `.githooks/`).
+- **Phase A (code-blind):** Write and run only the assigned blind suite (`pytest --tb=no -q <file>`). Do not read `src/`, phase shims, `scripts/`, the Implementer ToDo, or Implementer tests, and **never** call `local-scout`.
+- **Phase B (after a recorded Phase A failure):** Use `local-scout` proactively for source tracing and failure-log triage; audit source, correct test misalignment or small bugs, and report larger issues in `synced.md`. Never read the Implementer ToDo or Implementer tests.
+- **Closeout (either phase after a pass):** Reconcile `STATE.md` from verified evidence. The authorized agent may commit and push through the hooks after explicit approval. Tester verifies CI for the pushed SHA.
 
 ### Local Sub-Agent Delegation (`local-scout` — `brilliance-local/qwen4-35b-a3b`, Read-Only)
 Verified in global OpenCode config (`brilliance-local` provider). **Available to:** `orchestrator`, `implementer`, and `tester-phase-b` (`tester-phase-a` is strictly forbidden from calling `local-scout` to preserve code blindness).
-- **Encouraged when:** scanning multiple files / locating symbols / mapping boundaries; summarizing long files, `.reference/` material, git diffs, or verbose logs into compact `file:line` facts; targeted pre-checks that keep the frontier context lean.
-- **Do NOT delegate when:** editing code, running destructive commands, making final architectural/security judgments, or when a single targeted read (≤150 lines) is faster.
-- **Briefing rule:** Pass exact target paths/questions; require concise `file:line`-anchored output (≤120 lines).
+- **Default-first offload rule:** Treat `local-scout` as the **default first step** for read-only work so frontier context stays minimal and focused on planning, reasoning, and code edits. Use it extensively—including **multiple parallel `local-scout` calls** for independent areas:
+  - Codebase exploration, locating symbol definitions/call sites, tracing imports/shims, and mapping module boundaries.
+  - Reading and distilling source files, `tests/core/`, configs, `.reference/` material, git diffs, and verbose pytest/ruff/mypy logs into compact, evidence-backed summaries.
+  - Pre-edit impact checks and post-edit diff/hygiene verification before the frontier model inspects the specific lines to change.
+- **Hard limits only:** `local-scout` is strictly read-only (never edits files or runs destructive commands), cannot access `*tester_test_*` or `todo_tester.md`, and does not make final architectural, contract, or security decisions.
+- **Briefing rule:** Give concrete target paths and questions, and ask for exact `path:line` anchors, verbatim error lines, and raw counts so the primary agent does not need to re-read the underlying files.
 
-**Test layout (mandatory, transitional):** Target layout is `tests/core/` (the 21 existing tests, migrated in W-A3), `tests/implementer_tests/`, `tests/tester_tests/`; shared helpers (`tests/conftest.py`) and `tests/fixtures/` stay at `tests/` root; subdirectory suites compute repo root as `Path(__file__).resolve().parents[2]`; `python -m pytest tests/` from repo root must collect all three directories. **Until W-A3 migration completes**, the 21 core tests remain in `0*/tests/` and `opencode.json` temporarily also allows implementer/tester-phase-b edit on `0*/src/**` + `0*/tests/**` (tester-phase-a has no read access to `src/**` or `0*/src/**`). Remove the temporary `0*` rules when W-A3 lands.
+**Test layout:** `tests/core/` holds the 21 migrated cases. New role suites live in `tests/implementer_tests/` and `tests/tester_tests/`; the shared gate collects all three.
 
 ---
 
@@ -61,25 +65,24 @@ Verified in global OpenCode config (`brilliance-local` provider). **Available to
 
 - **CLI-first + Reference Caching:** Use native CLI tools (`git`, `rg`, `pytest`, `ruff`, `mypy`; `gh` is not on PATH here) for standard local/GitHub operations. All global MCPs are available for discovery/research; whenever a useful paper/repo is found, download/clone it into `.reference/` so it is never fetched repeatedly.
 - **Git-SHA Evidence Receipts:** Every pass claim in `.opencode/progress/synced.md` must record `git rev-parse HEAD`, exact command, exit code, and pass/skip counts. Any new edit or commit invalidates prior receipts.
-- **Approval required for every commit and push:** Never commit or push without explicit user approval. Present the exact staged file list, files to ignore, and draft commit message first (reject any bare "commit and push" lacking the word `override`).
-- **Git hooks:** `.githooks/pre-commit` + `pre-push` run `quality_gate.py` (zero `#` comments, bad-pattern scan, `ruff check`, `ruff format --check`, `mypy`, `pytest`). **Not yet activated** (`core.hooksPath` unset) — activate only after the hygiene stage clears the gate (ruff errors, `tempCodeRunnerFile.py`, mypy `hmm_solver.py:57` annotation). Never bypass with `--no-verify` once active.
+- **Git approval and state sync:** Follow `.opencode/rules.md` §1c for the exact approval, hook, and `STATE.md` requirements.
+- **Git hooks:** `.githooks/pre-commit` and `pre-push` must run the same full gate as CI. Activate only after the local gate passes. Never bypass with `--no-verify` once active.
 - **Git transport:** Native Windows Git in PowerShell (HTTPS remote); hooks run under Git's `sh` — interpreter resolved as `python` then `python3`.
-- **Same-commit state sync:** Every approved code/cleanup commit includes its approved `.opencode/STATE.md` update in the same commit.
-- **Untracked local directories:** `.opencode/progress/` and `.reference/` stay gitignored. Kept verbatim (gitignored): `.opencode/refine_wafer-defect-stochastic-analyzer.md`, `.opencode/scout_report.md`; root `scout_report.md` also kept as-is.
+- **Local-only directories:** `.opencode/progress/` and `.reference/` stay gitignored.
 - **Secrets rule:** Never read or display `.env` contents or secret values; inspect key names only when needed.
 
 ---
 
 ## 5. Compute Environment & Quality Gate
 
-Local Windows machine only; no GPU/remote runners. System Python 3.14.3 (`C:\Python314\python.exe`) is the current verified test interpreter; project `.venv` is CPython 3.12.13 (uv-managed, created at bootstrap — project deps to be installed there during W-A3, not yet). No paid/compute-approval tier exists; ask before any install that needs network/large downloads.
+Use the local Windows workstation and the approved GitHub Actions CI workflow. System Python 3.14.3 (`C:\Python314\python.exe`) is the audited baseline; the release gate targets the uv-managed Windows `.venv` on CPython 3.12.13 and Python 3.12 in CI. The dependencies for this cleanup are approved.
 
 | Substrate | Hardware / Runtime | Notes |
 |---|---|---|
 | Workstation (Windows) | Native Windows Git + PowerShell; OpenCode v2.6.7 | Repo root `C:\Code\wafer-defect-stochastic-analyzer`; all outputs confined there |
 | `.venv` | CPython 3.12.13 via `uv venv --python 3.12` | pip module absent (uv-managed); use `uv pip` / future `uv sync` |
 
-- **Local quality gate:** `.githooks/quality_gate.py` (once activated) — and, until activation, the same checks run manually: `ruff check --no-cache .`, `ruff format --check .`, `mypy` (core modules), `pytest` (per-phase `0*/tests/`, later `tests/`). Expect failures until Stage 1 hygiene clears them; record exact counts.
+- **Local quality gate:** `.githooks/quality_gate.py`; use the active contract for its scope and verification commands.
 - **Root confinement:** All authoring, temp scripts, and outputs stay strictly inside `C:\Code\wafer-defect-stochastic-analyzer`.
 
 ---

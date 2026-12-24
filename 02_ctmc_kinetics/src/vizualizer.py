@@ -1,31 +1,15 @@
-import networkx as nx
-import matplotlib.pyplot as plt
+"""Legacy Phase 02 visualizer shim. Canonical implementation: wafer_stochastic.visualizers."""
 
-def render_rate_diagram(states, generator_matrix):
-    G = nx.DiGraph()
-    
-    for i, origin in enumerate(states):
-        for j, target in enumerate(states):
-            if i != j: 
-                rate = generator_matrix[i][j]
-                if rate > 0:
-                    G.add_edge(origin, target, weight=rate, label=f"λ={rate:.4f}")
+import sys
+from pathlib import Path
 
-    plt.figure(figsize=(8, 6))
-    pos = nx.spring_layout(G, k=3, seed=42)
-    
-    nx.draw_networkx_nodes(G, pos, node_size=3000, node_color='#FFB6C1', edgecolors='black')
-    nx.draw_networkx_labels(G, pos, font_size=12, font_weight='bold')
-    
-    nx.draw_networkx_edges(G, pos, arrowstyle='-|>', arrowsize=20, 
-                           connectionstyle="arc3,rad=0.1", node_size=3000)
-    
-    edge_labels = nx.get_edge_attributes(G, 'label')
-    nx.draw_networkx_edge_labels(G, pos, edge_labels=edge_labels, font_size=11, label_pos=0.3)
-    
-    plt.title("CTMC State Diagram (Rates)\nAvg Durations: S0=2min, S1=3min", fontsize=15)
-    plt.axis('off')
-    plt.show()
+_PACKAGE_SRC = Path(__file__).resolve().parents[2] / "src"
+if _PACKAGE_SRC.is_dir() and str(_PACKAGE_SRC) not in sys.path:
+    sys.path.insert(0, str(_PACKAGE_SRC))
+
+from wafer_stochastic.visualizers import render_rate_diagram
+
+__all__ = ["render_rate_diagram"]
 
 if __name__ == "__main__":
     states = ["Source 0", "Source 1"]

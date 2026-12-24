@@ -19,9 +19,13 @@ This module implements a deterministic probability solver for evaluating and dec
 
 ## Cross-Module Dependencies
 System equilibrium analysis requires dynamic integration with Phase 1 components.
-* Dependency: `01_dtmc_baseline/src/dtmc.py`
+* Dependency: `src/wafer_stochastic/dtmc.py` (canonical package module)
 * Function: Resolves $\pi = \pi P$ to construct the exact stationary distribution vector prior to HMM evaluation.
 
 ## Execution
+Install the root package once from the repository root (see the root Quick Start), then run:
+
 ```bash
-python src/main.py
+python 05_hmm_inference/src/main.py
+python -m pytest tests/core/test_hmm.py
+```

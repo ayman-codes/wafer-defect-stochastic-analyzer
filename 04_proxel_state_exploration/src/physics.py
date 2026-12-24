@@ -1,24 +1,12 @@
-import logging
-from scipy.stats import norm
+"""Legacy Phase 04 physics shim. Canonical implementation: wafer_stochastic.physics."""
 
-logger = logging.getLogger(__name__)
+import sys
+from pathlib import Path
 
-class NormalHazard:
-    """
-    Computes the instantaneous rate function (IRF) for Normal Distributions.
-    Logic: $\mu(t) = f(t) / (1 - F(t))$
-    """
-    def __init__(self, mu: float, sigma: float):
-        self.mu = mu
-        self.sigma = sigma
-        
-    def get_rate(self, age: float) -> float:
-        survival = norm.sf(age, self.mu, self.sigma)
-        
-        # Safety gate preventing division by zero as CDF approaches 1
-        if survival < 1e-7:
-            logger.debug(f"Survival {survival} below threshold. Returning infinity.")
-            return float('inf')
-        
-        pdf = norm.pdf(age, self.mu, self.sigma)
-        return pdf / survival
+_PACKAGE_SRC = Path(__file__).resolve().parents[2] / "src"
+if _PACKAGE_SRC.is_dir() and str(_PACKAGE_SRC) not in sys.path:
+    sys.path.insert(0, str(_PACKAGE_SRC))
+
+from wafer_stochastic.physics import NormalHazard
+
+__all__ = ["NormalHazard"]
