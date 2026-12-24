@@ -23,6 +23,11 @@
 - Implementer and either Tester phase have Git access for assigned, user-approved closeout. Tester retains CI verification. Never bypass hooks with `--no-verify`.
 - Every approved commit includes its `.opencode/STATE.md` update in the same commit.
 
+### 1d. Gate Completion Watcher
+- Before launching an approved `git commit` or `git push`, the Tester or Orchestrator running it must arrange a completion notification for that exact command, with stdout, stderr, and exit code available. A background command with a harness completion notification is sufficient. Run commit and push separately, and inspect the pre-commit result before starting the push.
+- On notification, check the hook output and report **GREEN** or **RED** to the user. Record the staged tree ID for pre-commit or the outgoing SHA for pre-push, command, exit code, gate counts when available, and the first failing stage if red in `synced.md`. A timeout, missing output, or missing hook result is **UNVERIFIED** and blocks closeout.
+- After a successful push, Tester sets a CI completion watcher for the `quality` workflow run for the exact pushed SHA. On notification, verify the tested SHA and terminal conclusion, and report the CI result separately from the local hooks. A failed or unverifiable run blocks closeout.
+
 ## 2. Code & Publication Hygiene
 - **Zero explanatory `#` comments** in Python (Google-style docstrings only). Permitted: line-1 shebang, `# noqa`, `# type: ignore[...]`, `# pragma: no cover`.
 - One quality gate runs the repository scanner, Ruff lint and format checks, mypy, and pytest. Both Git hooks and the central CI workflow call that gate. Activate the hooks only after the full local gate passes.
@@ -46,7 +51,7 @@
 - Record parameters + seeds wherever numbers are published (README goldens name their pinning test/artifact).
 
 ## 6. CI Stack Contract
-- `.github/workflows/quality.yml` runs the shared gate on Python 3.12. After an approved push, Tester records the run URL, tested SHA, and successful conclusion before closeout.
+- `.github/workflows/quality.yml` runs the shared gate on Python 3.12. Tester records the run URL, tested SHA, and successful conclusion before closeout (§1d).
 
 ## 7. Operational Compute Guardrails
 - Use the local Windows workstation and the approved GitHub Actions workflow. Project interpreter target: `.venv` CPython 3.12.13 (`uv`-managed). System Python 3.14.3 is the audited baseline, not the release gate interpreter.

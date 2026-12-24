@@ -34,6 +34,7 @@ The named agents are primary roles; switch explicitly between them. Tool permiss
 - Evaluates candidate external repositories and academic papers with the user via MCPs for complex tasks; once selected, ensures they are cloned/downloaded into `.reference/` so downstream agents read them locally instead of repeating MCP queries.
 - Plans **only one stage at a time** to prevent context bloat.
 - Writes `.opencode/progress/phase_contract.md` and both role ToDos. The Implementer ToDo is read only by the assigned Implementer.
+- When creating or revising a ToDo, include a **Skills to load** section. Name the approved skills for the assigned role and phase, and state when to load each one. Write `None` when no skill applies. Use the routing table in §7.
 - Reconciles results and retires the local handoffs after Tester verifies CI.
 
 ### Implementer
@@ -99,7 +100,7 @@ Use the local Windows workstation and the approved GitHub Actions CI workflow. S
 
 ## 7. Project-Wide Skill Routing (`.opencode/skills/`)
 
-Skills are project-wide in `.opencode/skills/` (6 user-approved, installed untouched 2026-12-24). Load curated skills untouched; never edit curated `SKILL.md` files or auto-author new skills. Only load a skill assigned to your role when the task matches.
+Skills are project-wide in `.opencode/skills/` (6 user-approved, installed untouched 2026-12-24). Load curated skills untouched; never edit curated `SKILL.md` files or auto-author new skills. The Orchestrator uses this table to assign skills in each ToDo. Implementer and Tester load their assigned skills at the specified steps, within their role and phase boundaries.
 
 | Skill | Allowed Agents | Load when |
 |---|---|---|

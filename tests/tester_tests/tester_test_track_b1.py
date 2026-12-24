@@ -7,6 +7,7 @@ import inspect
 import io
 import json
 import math
+import os
 import warnings
 from contextlib import redirect_stdout
 from itertools import product
@@ -26,7 +27,6 @@ PROTOCOL_COUNTS = {
     "protocol4": 147,
     "protocol5": 1504,
 }
-REPORT_PATH = REPO_ROOT / "scripts" / "temp" / "track_b1" / "report.json"
 STATUSES = {
     "correct",
     "expected_limitation",
@@ -36,16 +36,79 @@ STATUSES = {
 }
 
 
-def _load_report():
-    """Load the preserved baseline report as JSON text and object."""
-    raw = REPORT_PATH.read_bytes()
-    text = raw.decode("utf-8")
+def _reject_constant(value):
+    """Reject non-finite JSON constants during strict parsing."""
+    raise ValueError(f"non-finite JSON constant present: {value}")
 
-    def reject_constant(value):
-        raise ValueError(f"non-finite JSON constant present: {value}")
 
-    parsed = json.loads(text, parse_constant=reject_constant)
+def _load_report_file(path):
+    """Load a report file strictly; a missing path fails loudly."""
+    text = Path(path).read_bytes().decode("utf-8")
+    parsed = json.loads(text, parse_constant=_reject_constant)
     return text, parsed
+
+
+def _validate_report(text, report):
+    """Validate report schema, provenance, cases, and finiteness."""
+    assert "NaN" not in text
+    assert "Infinity" not in text
+    assert report["schema_version"] == 1
+    assert isinstance(report["schema_version"], int)
+    assert report["baseline_sha"] == PINNED_SHA
+    assert len(report["runner_sha256"]) == 64
+    int(report["runner_sha256"], 16)
+    assert report["python_version"].startswith("3.12")
+    assert isinstance(report["dependency_versions"], dict)
+    assert report["dependency_versions"]
+    assert report["protocol_sha256"] == PROTOCOL_SHA256
+    assert isinstance(report["cases"], list)
+    assert report["cases"]
+    phases = {case["phase"] for case in report["cases"]}
+    assert phases == {"01", "02", "03", "04", "05", "06"}
+    for case in report["cases"]:
+        assert case["status"] in STATUSES
+        for key in (
+            "id",
+            "phase",
+            "status",
+            "inputs",
+            "reference",
+            "observed",
+            "metrics",
+        ):
+            assert key in case
+        if case["status"] == "unsupported":
+            assert "reason" in case
+    failures = [
+        case["id"] for case in report["cases"] if case["status"] == "unexpected_failure"
+    ]
+    assert failures == []
+
+
+def _synthetic_report():
+    """Build a minimal contract-valid report object for validator tests."""
+    cases = []
+    for phase in ("01", "02", "03", "04", "05", "06"):
+        cases.append(
+            {
+                "id": f"synthetic-{phase}",
+                "phase": phase,
+                "status": "correct",
+                "inputs": {"seed": 20261224},
+                "reference": None,
+                "observed": None,
+                "metrics": {},
+            }
+        )
+    return {
+        "schema_version": 1,
+        "baseline_sha": PINNED_SHA,
+        "runner_sha256": "0" * 64,
+        "python_version": "3.12.13",
+        "dependency_versions": {"numpy": "synthetic"},
+        "protocol_sha256": PROTOCOL_SHA256,
+        "cases": cases,
+    }
 
 
 def _protocol_bytes():
@@ -175,8 +238,21 @@ def test_dtmc_solver_periodic_power_iteration_returns_none():
 
 def test_dtmc_solver_identity_is_reducible_with_singular_direct():
     """Production DTMC keeps identity stationary states start-dependent."""
-    solver = _dtmc([[1.0, 0.0], [0.0, 1.0]], [1.0, 0.0])
-    assert solver.solve_steady_state_direct() is None
+    identity = [[1.0, 0.0], [0.0, 1.0]]
+    from_first = _dtmc(identity, [1.0, 0.0])
+    from_second = _dtmc(identity, [0.0, 1.0])
+    assert np.allclose(from_first.solve_steady_state_auto(), [1.0, 0.0], atol=1e-9)
+    assert np.allclose(from_second.solve_steady_state_auto(), [0.0, 1.0], atol=1e-9)
+    assert from_first.solve_steady_state_direct() is None
+
+
+def test_dtmc_second_hand_solvable_limiting_distribution():
+    """A second two-state chain has limiting distribution [5/6, 1/6]."""
+    matrix = np.array([[0.9, 0.1], [0.5, 0.5]])
+    analytic = np.array([5 / 6, 1 / 6])
+    assert np.allclose(analytic @ matrix, analytic, atol=1e-12)
+    solver = _dtmc(matrix, [1.0, 0.0])
+    assert np.allclose(solver.solve_steady_state_auto(), analytic, atol=1e-9)
 
 
 def test_ctmc_analytic_solution_matches_independent_formula():
@@ -201,6 +277,9 @@ def test_ctmc_analytic_solution_matches_independent_formula():
     values = np.asarray(analytic, dtype=float)
     assert float(values[0]) == pytest.approx(expected, abs=1e-9)
     assert float(values.sum()) == pytest.approx(1.0, abs=1e-9)
+    method = solver.get_analytical_dist
+    assert np.allclose(np.asarray(method(0.0), dtype=float), [1.0, 0.0], atol=1e-12)
+    assert np.allclose(np.asarray(method(1000.0), dtype=float), [0.4, 0.6], atol=1e-6)
 
 
 def test_ctmc_euler_error_decreases_under_refinement():
@@ -295,6 +374,34 @@ def test_hmm_short_controls_match_path_enumeration():
     assert float(beam[0]["prob"]) == pytest.approx(best_prob, rel=1e-9)
 
 
+def test_hmm_tied_paths_share_probability_without_tie_break_requirement():
+    """In a fully symmetric model every path ties at the same probability."""
+    transitions = [[0.5, 0.5], [0.5, 0.5]]
+    emissions = {0: {"OK": 0.5, "D": 0.5}, 1: {"OK": 0.5, "D": 0.5}}
+    observations = ["OK", "D", "OK"]
+    initial = np.array([0.5, 0.5])
+    path_probs = {}
+    for path in product((0, 1), repeat=len(observations)):
+        prob = float(initial[path[0]]) * emissions[path[0]][observations[0]]
+        for index in range(1, len(observations)):
+            prob *= transitions[path[index - 1]][path[index]]
+            prob *= emissions[path[index]][observations[index]]
+        path_probs[path] = prob
+    assert len(set(path_probs.values())) == 1
+    tied_prob = next(iter(path_probs.values()))
+    solver = _hmm(transitions, emissions)
+    forward = solver.solve_forward(observations, initial)
+    assert float(np.asarray(forward, dtype=float).squeeze()) == pytest.approx(
+        tied_prob * len(path_probs), rel=1e-9
+    )
+    viterbi_path, viterbi_prob = solver.solve_viterbi(observations, initial)
+    assert float(viterbi_prob) == pytest.approx(tied_prob, rel=1e-9)
+    assert tuple(int(state) for state in viterbi_path) in path_probs
+    beam = solver.solve_beam_search(observations, initial, k=2)
+    assert float(beam[0]["prob"]) == pytest.approx(tied_prob, rel=1e-9)
+    assert tuple(int(state) for state in beam[0]["path"]) in path_probs
+
+
 def test_hmm_one_state_long_trace_raw_probabilities_and_log_likelihood():
     """One-state raw probabilities underflow while -T log 2 stays analytic."""
     module = importlib.import_module("wafer_stochastic.hmm_solver")
@@ -348,69 +455,118 @@ def test_hmm_forward_backward_posterior_api_is_absent():
     assert posterior_like == []
 
 
-def test_report_schema_has_required_top_level_fields():
-    """The preserved report carries every contract top-level field."""
-    _, report = _load_report()
-    assert report["schema_version"] == 1
-    assert isinstance(report["schema_version"], int)
-    assert report["baseline_sha"] == PINNED_SHA
-    assert len(report["runner_sha256"]) == 64
-    int(report["runner_sha256"], 16)
-    assert report["python_version"].startswith("3.12")
-    assert isinstance(report["dependency_versions"], dict)
-    assert report["dependency_versions"]
-    assert report["protocol_sha256"] == PROTOCOL_SHA256
-    assert isinstance(report["cases"], list)
-    assert report["cases"]
+def test_report_validator_accepts_freshly_generated_valid_report(tmp_path):
+    """A freshly generated valid report in a temp path passes validation."""
+    target = tmp_path / "report.json"
+    target.write_text(json.dumps(_synthetic_report()), encoding="utf-8")
+    text, report = _load_report_file(target)
+    _validate_report(text, report)
 
 
-def test_report_text_contains_no_non_finite_json_tokens():
-    """The raw report text contains no NaN or Infinity tokens."""
-    text, _ = _load_report()
-    assert "NaN" not in text
-    assert "Infinity" not in text
+def test_report_validator_rejects_missing_file(tmp_path):
+    """A missing report path fails validation instead of being skipped."""
+    with pytest.raises(FileNotFoundError):
+        _load_report_file(tmp_path / "missing-report.json")
 
 
-def test_report_cases_cover_all_phases_with_valid_statuses():
-    """Cases cover phases 01-06 with allowed statuses and required keys."""
-    _, report = _load_report()
-    cases = report["cases"]
-    phases = {case["phase"] for case in cases}
-    assert phases == {"01", "02", "03", "04", "05", "06"}
-    for case in cases:
-        assert case["status"] in STATUSES
-        for key in (
-            "id",
-            "phase",
-            "status",
-            "inputs",
-            "reference",
-            "observed",
-            "metrics",
-        ):
-            assert key in case
-        if case["status"] == "unsupported":
-            assert "reason" in case
+def test_report_validator_rejects_corrupted_reports(tmp_path):
+    """Non-finite tokens, wrong provenance, and bad statuses are rejected."""
+    nan_path = tmp_path / "nan.json"
+    nan_path.write_text('{"schema_version": NaN}', encoding="utf-8")
+    with pytest.raises(ValueError, match="non-finite"):
+        _load_report_file(nan_path)
+    variants = []
+    wrong_sha = _synthetic_report()
+    wrong_sha["baseline_sha"] = "f" * 40
+    variants.append(wrong_sha)
+    unexpected = _synthetic_report()
+    unexpected["cases"][0]["status"] = "unexpected_failure"
+    variants.append(unexpected)
+    unsupported_no_reason = _synthetic_report()
+    unsupported_no_reason["cases"][0]["status"] = "unsupported"
+    variants.append(unsupported_no_reason)
+    for index, variant in enumerate(variants):
+        target = tmp_path / f"corrupt-{index}.json"
+        text = json.dumps(variant)
+        target.write_text(text, encoding="utf-8")
+        _, report = _load_report_file(target)
+        with pytest.raises(AssertionError):
+            _validate_report(text, report)
 
 
-def test_report_has_no_unexpected_failures():
-    """The preserved baseline report records no unexpected failures."""
-    _, report = _load_report()
-    failures = [
-        case["id"] for case in report["cases"] if case["status"] == "unexpected_failure"
-    ]
-    assert failures == []
+def test_explicit_replay_report_validation():
+    """Validate an actual replay report only when its path is given."""
+    explicit = os.environ.get("TRACK_B1_REPORT_PATH")
+    if explicit is None:
+        pytest.skip("explicit replay only: set TRACK_B1_REPORT_PATH")
+    text, report = _load_report_file(explicit)
+    _validate_report(text, report)
 
 
-def test_report_phase04_mass_accounting_within_tolerance():
-    """Phase 04 reported mass accounting is finite and sums to one."""
-    _, report = _load_report()
-    phase04 = [case for case in report["cases"] if case["phase"] == "04"]
-    assert phase04
-    for case in phase04:
-        blob = json.dumps(case)
-        lowered = blob.lower()
-        assert "mass" in lowered or case["status"] in STATUSES
+def _proxel_engine(dt):
+    """Build a fresh Phase 04 race-age engine."""
+    module = importlib.import_module("wafer_stochastic.engine")
+    return module.ProxelEngine(dt=dt)
+
+
+def _engine_snapshot(engine):
+    """Snapshot the observable Phase 04 engine state."""
+    live_mass = sum(proxel.probability for proxel in engine.tree)
+    return (
+        engine.current_time,
+        live_mass,
+        engine.tree.accumulated_loss,
+        engine.throughput_s0,
+        engine.throughput_s1,
+        len(engine.tree),
+    )
+
+
+def _assert_mass_invariant(engine):
+    """Assert finite nonnegative mass accounting within 1e-9."""
+    _, live_mass, loss, throughput_s0, throughput_s1, _ = _engine_snapshot(engine)
+    for value in (live_mass, loss, throughput_s0, throughput_s1):
+        assert math.isfinite(value)
+        assert value >= 0
+    assert abs(live_mass + loss - 1) <= 1e-9
+
+
+def test_phase04_fresh_engine_one_and_two_step_mass_invariants():
+    """Fresh engine starts at mass 1 and keeps accounting over two steps."""
+    engine = _proxel_engine(dt=10.0)
+    assert _engine_snapshot(engine) == (0.0, 1.0, 0.0, 0.0, 0.0, 1)
+    engine.step()
+    assert engine.current_time == 10.0
+    _assert_mass_invariant(engine)
+    engine.step()
+    assert engine.current_time == 20.0
+    _assert_mass_invariant(engine)
+
+
+def test_phase04_run_to_200_mass_accounting_at_documented_steps():
+    """A 200 s run at dt 20/10/5 keeps exact elapsed time and mass."""
+    for dt in (20.0, 10.0, 5.0):
+        engine = _proxel_engine(dt=dt)
+        throughputs = engine.run(total_time=200.0)
+        assert engine.current_time == 200.0
+        assert throughputs == (engine.throughput_s0, engine.throughput_s1)
+        _assert_mass_invariant(engine)
+
+
+def test_phase04_large_step_raises_without_mutating_state():
+    """A dt=1000 step raises FloatingPointError and leaves state unchanged."""
+    engine = _proxel_engine(dt=1000.0)
+    before = _engine_snapshot(engine)
+    with pytest.raises(FloatingPointError):
+        engine.run(total_time=1000.0)
+    assert _engine_snapshot(engine) == before
+
+
+def test_phase04_invalid_constructor_dt_rejected():
+    """Non-positive or non-finite engine steps are rejected at construction."""
+    for bad_dt in (0.0, -1.0, math.inf, math.nan):
+        with pytest.raises(ValueError):
+            _proxel_engine(dt=bad_dt)
 
 
 def test_protocols_sha256_and_group_counts_match_contract():
@@ -427,31 +583,77 @@ def test_protocols_sha256_and_group_counts_match_contract():
     assert sum(counts.values()) == 2098
 
 
-def test_phase06_holdouts_are_disjoint_and_cover_all_protocols():
-    """Five protocol holdouts partition the bundled rows without overlap."""
-    rows, fieldnames = _protocol_rows()
-    column = _group_column(fieldnames)
-    groups = {str(row[column]) for row in rows}
-    assert groups == set(PROTOCOL_COUNTS)
-    seen = set()
-    for held_out in sorted(groups):
-        train_ids = groups - {held_out}
-        assert held_out not in train_ids
-        assert held_out not in seen
-        seen.add(held_out)
-        assert len(train_ids) == 4
-    assert seen == groups
+def test_phase06_student_boundary_receives_only_training_rows():
+    """Captured train/predict frames prove no holdout rows leak into training."""
+    features_module = importlib.import_module("wafer_stochastic.features")
+    classifier_module = importlib.import_module("wafer_stochastic.classifier")
+    train_rows = {
+        "Time": [0.0, 150.0, 340.0, 470.0, 640.0, 790.0],
+        "Result": ["OK", "OK", "D", "OK", "OK", "D"],
+        "Original_File": ["protocolA"] * 6,
+        "Source_Label": [
+            "Source0",
+            "Source0",
+            "Source1",
+            "Source0",
+            "Source1",
+            "Source1",
+        ],
+    }
+    holdout_rows = {
+        "Time": [0.0, 9999.0, 10199.0, 10319.0],
+        "Result": ["OK", "D", "OK", "OK"],
+        "Original_File": ["protocolB"] * 4,
+        "Source_Label": ["Source1", "Source0", "Source1", "Source0"],
+    }
+    frame = pd.DataFrame(
+        {key: train_rows[key] + holdout_rows[key] for key in train_rows}
+    )
+    featured = features_module.FeatureEngineer.process_batch(frame.copy())
+    featured_train = featured[featured["Original_File"] == "protocolA"].reset_index(
+        drop=True
+    )
+    featured_holdout = featured[featured["Original_File"] == "protocolB"].reset_index(
+        drop=True
+    )
+    assert len(featured_train) == 6
+    assert len(featured_holdout) == 4
+    student = classifier_module.XGBoostStudentModel(random_state=42)
+    captured = {}
+    real_train = student.train
+    real_predict = student.model.predict
+
+    def recording_train(train_frame):
+        captured["train"] = train_frame.copy()
+        return real_train(train_frame)
+
+    def recording_predict(predict_frame):
+        captured["predict"] = predict_frame.copy()
+        return real_predict(predict_frame)
+
+    student.train = recording_train
+    student.model.predict = recording_predict
+    encoded_train = featured_train.copy()
+    encoded_train["Source_Label"] = encoded_train["Source_Label"].map(
+        {"Source0": 0, "Source1": 1}
+    )
+    prediction_frame = featured_holdout[student.features].copy()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        student.train(encoded_train)
+        predictions = student.model.predict(prediction_frame)
+    assert len(captured["train"]) == len(featured_train)
+    assert 9999.0 not in set(captured["train"]["Delta_T"].astype(float))
+    assert list(captured["predict"].columns) == list(student.features)
+    assert "Original_File" not in captured["predict"].columns
+    assert "Source_Label" not in captured["predict"].columns
+    assert len(captured["predict"]) == len(featured_holdout)
+    assert len(predictions) == len(featured_holdout)
+    assert {int(value) for value in predictions}.issubset({0, 1})
 
 
-def test_phase06_teacher_labels_one_event_per_input():
-    """The Phase 06 teacher returns exactly one label per synthetic event."""
-    rng = np.random.default_rng(20261224)
-    times = [0.0]
-    for _ in range(15):
-        source = int(rng.integers(0, 2))
-        draw = rng.normal(150, 25) if source == 0 else rng.normal(120, 20)
-        times.append(times[-1] + abs(float(draw)))
-    results = ["OK" if float(rng.random()) < 0.95 else "D" for _ in times]
+def _teacher_labels(times, results):
+    """Label one trace with a fresh beam teacher instance."""
     module = importlib.import_module("wafer_stochastic.hnmm_proxel")
     simulation = _make(
         module.ProxelSimulation,
@@ -463,11 +665,42 @@ def test_phase06_teacher_labels_one_event_per_input():
     frame = pd.DataFrame({"Time": times, "Result": results})
     labelled = simulation.memorize(frame)
     assert len(labelled) == len(times)
-    label_column = None
-    for candidate in ("Source_Label", "source_label", "label", "Label", "prediction"):
-        if candidate in labelled.columns:
-            label_column = candidate
-            break
-    assert label_column is not None
-    values = {str(value) for value in labelled[label_column].unique()}
-    assert values.issubset({"Source0", "Source1", "0", "1", "0.0", "1.0"})
+    return [str(value) for value in labelled["Source_Label"]]
+
+
+def _normal_hazard(age, mu, sigma):
+    """Independent Normal hazard phi(z) / (sigma * sf(z)) for a race score."""
+    z = (age - mu) / sigma
+    density = math.exp(-0.5 * z * z) / math.sqrt(2 * math.pi)
+    survival = 0.5 * math.erfc(z / math.sqrt(2))
+    return density / (sigma * survival)
+
+
+def test_phase06_teacher_tiny_race_matches_independent_hazard_scores():
+    """A single 150 s interval is attributed to the higher-hazard source."""
+    hazard_s0 = _normal_hazard(150.0, 150.0, 25.0)
+    hazard_s1 = _normal_hazard(150.0, 120.0, 20.0)
+    assert hazard_s1 > hazard_s0
+    labels = _teacher_labels([0.0, 150.0], ["OK", "OK"])
+    assert labels[1] == "Source1", labels
+    labels_at_120 = _teacher_labels([0.0, 120.0], ["OK", "OK"])
+    hazard_s0_at_120 = _normal_hazard(120.0, 150.0, 25.0)
+    hazard_s1_at_120 = _normal_hazard(120.0, 120.0, 20.0)
+    assert hazard_s1_at_120 > hazard_s0_at_120
+    assert labels_at_120[1] == "Source1", labels_at_120
+
+
+def test_phase06_teacher_labels_one_event_per_input():
+    """The Phase 06 teacher returns exactly one label per synthetic event."""
+    rng = np.random.default_rng(20261224)
+    times = [0.0]
+    truths = [int(rng.integers(0, 2))]
+    for _ in range(15):
+        source = int(rng.integers(0, 2))
+        truths.append(source)
+        draw = rng.normal(150, 25) if source == 0 else rng.normal(120, 20)
+        times.append(times[-1] + abs(float(draw)))
+    results = ["OK" if float(rng.random()) < 0.95 else "D" for _ in times]
+    labels = _teacher_labels(times, results)
+    assert len(labels) == len(times)
+    assert set(labels).issubset({"Source0", "Source1"})
