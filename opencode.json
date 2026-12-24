@@ -1,0 +1,680 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "orchestrator",
+  "subagent_depth": 1,
+  "permissions": [
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "subagent",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*credentials*.json",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "**/token.json",
+      "effect": "deny"
+    },
+    {
+      "action": "glob",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "glob",
+      "resource": "*credentials*.json",
+      "effect": "deny"
+    },
+    {
+      "action": "glob",
+      "resource": "**/token.json",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*credentials*.json",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/token.json",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "*printenv*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "env*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*.env*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*git commit*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git push*",
+      "effect": "ask"
+    }
+  ],
+  "agents": {
+    "orchestrator": {
+      "mode": "primary",
+      "description": "Orchestrator: brainstorms with the user, evaluates reference repos and papers, plans one stage at a time, writes phase contracts and role ToDos, reconciles results, and cleans up progress files after pass.",
+      "permissions": [
+        {
+          "action": "skill",
+          "resource": "writing-plans",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "local-scout",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "ask"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "AGENTS.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "opencode.json",
+          "effect": "allow"
+        }
+      ]
+    },
+    "implementer": {
+      "mode": "primary",
+      "description": "Implementer: executes phase_contract.md and todo_implementer.md, writes implementer_test_* suites, maintains the Repository structure tree in .opencode/STATE.md, and logs Git-SHA receipts to synced.md without viewing tester artifacts.",
+      "permissions": [
+        {
+          "action": "skill",
+          "resource": "python-project-structure",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "test-driven-development",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "systematic-debugging",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "verification-before-completion",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "python-performance-optimization",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "local-scout",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/progress/todo_tester.md",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*tester_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*auditor_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*tester_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*auditor_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*tester_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "ask"
+        },
+        {
+          "action": "edit",
+          "resource": "src/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "scripts/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "0*/src/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "0*/tests/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "tests/implementer_tests/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "tests/fixtures/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/STATE.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/progress/todo_implementer.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/progress/synced.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/progress/todo_tester.md",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*tester_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*auditor_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/rules.md",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/project_plan.md",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".githooks/**",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "opencode.json",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "AGENTS.md",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*tester_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*auditor_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*todo_tester.md*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "tester-phase-a": {
+      "mode": "primary",
+      "description": "Tester Phase A: writes code-blind tests strictly from phase_contract.md and todo_tester.md without reading source or implementer tests; on clean pass prepares and executes the user-approved git commit and push.",
+      "permissions": [
+        {
+          "action": "skill",
+          "resource": "test-driven-development",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "verification-before-completion",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "AGENTS.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/rules.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/STATE.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/skills/**",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/progress/phase_contract.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/progress/todo_tester.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/progress/synced.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*tester_test_*",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "tests/conftest.py",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "tests/fixtures/**",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*tester_test_*",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "tests/fixtures/**",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": ".opencode/skills/**",
+          "effect": "allow"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*tester_test_*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/progress/synced.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/STATE.md",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*pytest*tester_test_*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git rev-parse HEAD",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git status*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git add*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*git commit*",
+          "effect": "ask"
+        },
+        {
+          "action": "shell",
+          "resource": "*git push*",
+          "effect": "ask"
+        }
+      ]
+    },
+    "tester-phase-b": {
+      "mode": "primary",
+      "description": "Tester Phase B: audits source after a Phase A failure without reading implementer tests; fixes test alignment and small bugs directly, escalates major bugs to Orchestrator, and handles the user-approved git commit and push on pass.",
+      "permissions": [
+        {
+          "action": "skill",
+          "resource": "test-driven-development",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "systematic-debugging",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "verification-before-completion",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "local-scout",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*implementer_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/progress/todo_implementer.md",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*implementer_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*implementer_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "ask"
+        },
+        {
+          "action": "edit",
+          "resource": "src/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "scripts/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "0*/src/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "0*/tests/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*tester_test_*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/progress/synced.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/STATE.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*implementer_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/progress/todo_implementer.md",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/rules.md",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/project_plan.md",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".githooks/**",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "opencode.json",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "AGENTS.md",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*implementer_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*todo_implementer.md*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "local-scout": {
+      "mode": "subagent",
+      "model": "brilliance-local/qwen4-35b-a3b",
+      "description": "Read-only local SLM sub-agent (Qwen4-35B-A3B) for bounded codebase inspection, file/symbol lookup, log filtering, and concise reference summaries to offload frontier context.",
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/progress/todo_tester.md",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*tester_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*auditor_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*tester_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*auditor_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*tester_test_*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "rg *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git status*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git log*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff*",
+          "effect": "allow"
+        }
+      ]
+    }
+  }
+}

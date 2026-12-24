@@ -22,11 +22,20 @@ data/labeled_dataset_with_features.csv
 htmlcov/
 .mypy_cache/
 
-# Project Context (internal)
-Project_context.md
-
 # IDE & System Artifacts
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Multi-agent workflow locals (only STATE.md, rules.md, project_plan.md, skills/ under .opencode/ are tracked)
+.opencode/progress/
+.opencode/scout_report.md
+.opencode/refine_*.md
+.opencode/agent-todo.md
+.opencode/template/
+.reference/
+.env
+.env.*
+*credentials*.json
+**/token.json

@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+set -eu
+if command -v python >/dev/null 2>&1; then
+  exec python .githooks/quality_gate.py
+fi
+exec python3 .githooks/quality_gate.py
