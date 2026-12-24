@@ -140,6 +140,11 @@
           "effect": "allow"
         },
         {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
           "action": "edit",
           "resource": "*",
           "effect": "ask"
@@ -193,6 +198,11 @@
         {
           "action": "subagent",
           "resource": "local-scout",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
           "effect": "allow"
         },
         {
@@ -518,6 +528,11 @@
         },
         {
           "action": "shell",
+          "resource": "*quality_gate.py*--exclude-implementer-tests*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
           "resource": "git rev-parse HEAD",
           "effect": "allow"
         },
@@ -575,6 +590,11 @@
         {
           "action": "subagent",
           "resource": "local-scout",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
           "effect": "allow"
         },
         {
@@ -736,6 +756,26 @@
           "action": "shell",
           "resource": "*todo_implementer.md*",
           "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*quality_gate.py*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*pytest*implementer_tests*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*quality_gate.py*--exclude-implementer-tests*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*ruff*tester_tests*",
+          "effect": "allow"
         }
       ]
     },

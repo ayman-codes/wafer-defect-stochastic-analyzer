@@ -5,11 +5,12 @@
 - **W-A3:** implemented and locally tested on an uncommitted candidate based on `50a0f4f`. The Python 3.12 root package, legacy shims, MIT licence, scanner, and CI workflow are in the candidate. The Git hooks are enabled locally.
 - **Closeout:** Tester Phase B passed after correcting five test-alignment failures. The Ruff lint (21) and formatting findings in the Tester suite are cleared and the suite rerun green; hook activation verified locally (`.githooks`). This commit is the user-approved closeout; CI for the exact pushed SHA is verified after the push and recorded in `progress/synced.md`.
 - **Next:** run Track B1 on the preserved baseline after CI. The HMM, CTMC, and DTMC parity checks match the pre-migration baseline through both import paths.
+- **Track B1 (Tester verified, awaiting closeout approval):** `scripts/track_b1.py` evaluated all six phases at `dd21e8d` from the isolated snapshot `scripts/temp/track_b1/baseline` (clean; import provenance verified). 22 cases: 13 `correct`, 5 `expected_limitation`, 3 `measured`, 1 `unsupported`, 0 `unexpected_failure`. Tester Phase A (code-blind) 14 passed / 8 failed, all test-alignment suspects corrected in Phase B with no production change; blind suite 22 passed. Tester independent replay (exit 0) matches the Implementer report on every scientific field. Phase 06 synthetic teacher accuracy 0.8266 (balanced 0.8239); bundled-protocol student mean agreement 0.8702. Reports preserved locally at `scripts/temp/track_b1/report.json` and `tester_replay.json`; Tester role gate 65 passed. No commit made; closeout scope awaits user approval.
 
 ## Environment and evidence
 
 - Windows, uv-managed `.venv` on CPython 3.12.13 from the repo-local `.uvpython/` runtime. The root package is installed editable with its dev dependencies; the clean wheel install included the protocol data.
-- Implementer: 71 tests passed in the role-scoped gate. Tester: 22 tests passed on the Phase B rerun and again after the Ruff cleanup. The full combined gate runs through the Git hooks on this commit and in CI after the push.
+- Implementer (W-A3): 71 tests passed in the role-scoped gate. Tester (W-A3): 22 tests passed on the Phase B rerun and again after the Ruff cleanup. Track B1: Implementer role gate 76 passed; Tester blind suite 22 passed and Tester role gate (`--exclude-implementer-tests`) 65 passed. The full combined gate runs through the Git hooks on the approved commit and in CI after the push.
 - Phase 06 bundles 2,098 records across five protocols; the migration was checked row for row. A local run with real XGBoost completed. See `progress/synced.md` for commands, counts, and closeout evidence.
 
 ## Repository structure
@@ -37,6 +38,7 @@ Candidate tree; generated output, environments, and scratch files are omitted.
 │   ├── skills/                       # Six approved skills and their references
 │   └── progress/                     # Local contract, ToDos and receipts
 ├── scripts/bad_code_scanner.py        # Read-only repository scanner
+├── scripts/track_b1.py                # Track B1 six-phase baseline runner
 ├── src/wafer_stochastic/
 │   ├── __init__.py                   # Package entrypoint
 │   ├── dtmc.py                       # Reserved DTMC solver

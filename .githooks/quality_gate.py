@@ -176,6 +176,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="local role-scoped run excluding tester suites",
     )
+    parser.add_argument(
+        "--exclude-implementer-tests",
+        action="store_true",
+        help="local role-scoped run excluding implementer suites",
+    )
     parser.add_argument("hook_args", nargs="*", help="ignored git hook arguments")
     args = parser.parse_args(args_list)
     if args.mode is not None:
@@ -207,12 +212,13 @@ def main(argv: list[str] | None = None) -> int:
         [python, "-m", "ruff", "format", "--check", *roots],
         [python, "-m", "mypy", "--no-incremental", "src"],
     ]
-    if args.exclude_tester_tests:
-        targets = [
-            name
-            for name in ["tests/core", "tests/implementer_tests"]
-            if (root / name).is_dir()
-        ]
+    if args.exclude_tester_tests or args.exclude_implementer_tests:
+        suite_names = ["tests/core"]
+        if not args.exclude_tester_tests:
+            suite_names.append("tests/tester_tests")
+        if not args.exclude_implementer_tests:
+            suite_names.append("tests/implementer_tests")
+        targets = [name for name in suite_names if (root / name).is_dir()]
         if not targets:
             print("[quality_gate] no permitted test suites found")
             return 2

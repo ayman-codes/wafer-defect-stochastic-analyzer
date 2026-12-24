@@ -16,6 +16,7 @@
 - `AGENTS.md`, `opencode.json`, `.githooks/**`: Orchestrator-owned. The Implementer may edit the gate and its two hook launchers only where an approved contract explicitly authorizes it.
 - Use `project_plan.md` for roadmap decisions, `STATE.md` for live state, and `progress/` for the active contract, ToDos, and receipts. Fold useful findings into those files; do not keep parallel scout reports, refinement plans, or handoff copies.
 - Skills: 6 approved in `AGENTS.md` §7, loaded untouched only. `writing-plans` is invoked **once only** for the core plan (`project_plan.md`); per-stage planning uses `phase_contract.md` + ToDos, never re-invokes it (prevents plan-file sprawl).
+- Sub-agent concurrency: at most 3 concurrent sub-agents total and at most 1 `local-scout` at a time; parallel `local-scout` calls are banned — if exceeded, cancel/interrupt the extras and continue sequentially. `tester-phase-a` launches no sub-agents. `opencode.json` grants capability (`subagent *` allow for scout-allowed roles; `local-scout` itself remains deny-all); the numeric caps are agent-enforced rules, not config-enforced limits.
 
 ### 1c. Commit & Push Approval Gate
 - No commit/push without explicit user approval of: exact staged file list, ignore/untracked list, draft message. Bare "commit and push" without `override` is rejected.

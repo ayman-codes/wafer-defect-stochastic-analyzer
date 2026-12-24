@@ -30,7 +30,7 @@ The named agents are primary roles; switch explicitly between them. Tool permiss
 
 ### Orchestrator
 - Brainstorms with the user in plain, direct English; clarifies design decisions before committing to a stage.
-- Offloads codebase discovery, multi-file audits, `.reference/` reading, and diff/log summaries to `local-scout` by default (including parallel sub-agent calls) to keep frontier context lean.
+- Offloads codebase discovery, multi-file audits, `.reference/` reading, and diff/log summaries to `local-scout` by default (including parallel non-local sub-agent calls within the §3 caps) to keep frontier context lean.
 - Evaluates candidate external repositories and academic papers with the user via MCPs for complex tasks; once selected, ensures they are cloned/downloaded into `.reference/` so downstream agents read them locally instead of repeating MCP queries.
 - Plans **only one stage at a time** to prevent context bloat.
 - Writes `.opencode/progress/phase_contract.md` and both role ToDos. The Implementer ToDo is read only by the assigned Implementer.
@@ -38,19 +38,21 @@ The named agents are primary roles; switch explicitly between them. Tool permiss
 
 ### Implementer
 - Follows `.opencode/progress/phase_contract.md` and `.opencode/progress/todo_implementer.md`; reports progress in `.opencode/progress/synced.md` without editing either assignment.
-- Uses `local-scout` extensively for read-only exploration, call-site tracing, `.reference/` lookups, and verbose test/lint log triage; pulls directly into frontier context only the exact target sections being edited or verified.
+- Uses `local-scout` extensively for read-only exploration, call-site tracing, `.reference/` lookups, and verbose test/lint log triage; pulls directly into frontier context only the exact target sections being edited or verified. Subject to the §3 concurrency caps (≤1 `local-scout` at a time, ≤3 sub-agents total).
 - Writes implementation tests in `tests/implementer_tests/implementer_test_<task>.py`. **Never** reads, edits, or runs `tests/tester_tests/tester_test_*.py`, legacy auditor suites, or `.opencode/progress/todo_tester.md`.
 - **Immutable existing tests & hooks:** Never delete, weaken, or skip pre-existing tracked tests (`tests/core/`) or `.githooks/` checks unless explicitly authorized in `phase_contract.md`.
 - Updates `.opencode/STATE.md` from verified changes and records progress and evidence in `.opencode/progress/synced.md`. May execute an assigned, explicitly approved Git closeout.
+- **End-of-work quality gate:** Before reporting completion, run `.venv\Scripts\python.exe .githooks\quality_gate.py --exclude-tester-tests` (scanner, Ruff, mypy, and core + implementer pytest) and record the receipt in `synced.md`. Never run tester suites or the unflagged full gate directly; hooks and CI run the full gate.
 
 ### Tester
-- **Phase A (code-blind):** Write and run only the assigned blind suite (`pytest --tb=no -q <file>`). Do not read `src/`, phase shims, `scripts/`, the Implementer ToDo, or Implementer tests, and **never** call `local-scout`.
+- **Phase A (code-blind):** Write and run only the assigned blind suite (`pytest --tb=no -q <file>`) as the first run, and record its receipt in `synced.md` before any audit. Do not read `src/`, phase shims, `scripts/`, the Implementer ToDo, or Implementer tests, and **never** call `local-scout` or any other sub-agent.
 - **Phase B (after a recorded Phase A failure):** Use `local-scout` proactively for source tracing and failure-log triage; audit source, correct test misalignment or small bugs, and report larger issues in `synced.md`. Never read the Implementer ToDo or Implementer tests.
-- **Closeout (either phase after a pass):** Reconcile `STATE.md` from verified evidence. The authorized agent may commit and push through the hooks after explicit approval. Tester verifies CI for the pushed SHA.
+- **Closeout (either phase after a pass):** Before presenting the closeout list, run the role-scoped quality gate `.venv\Scripts\python.exe .githooks\quality_gate.py --exclude-implementer-tests` (scanner, Ruff, mypy, and core + tester pytest) and record the receipt in `synced.md`; never run Implementer suites directly. Reconcile `STATE.md` from verified evidence. The authorized agent may commit and push through the hooks after explicit approval — the hooks rerun the full gate and block on any failure. Tester verifies CI for the pushed SHA.
 
 ### Local Sub-Agent Delegation (`local-scout` — `brilliance-local/qwen4-35b-a3b`, Read-Only)
-Verified in global OpenCode config (`brilliance-local` provider). **Available to:** `orchestrator`, `implementer`, and `tester-phase-b` (`tester-phase-a` is strictly forbidden from calling `local-scout` to preserve code blindness).
-- **Default-first offload rule:** Treat `local-scout` as the **default first step** for read-only work so frontier context stays minimal and focused on planning, reasoning, and code edits. Use it extensively—including **multiple parallel `local-scout` calls** for independent areas:
+Verified in global OpenCode config (`brilliance-local` provider). **Available to:** `orchestrator`, `implementer`, and `tester-phase-b` (`tester-phase-a` is strictly forbidden from calling `local-scout` — or any sub-agent — to preserve code blindness).
+- **Concurrency cap (hard ban):** At most **1 `local-scout` at a time** — parallel `local-scout` calls are banned; run scout work sequentially, one area at a time. At most **3 sub-agents total** concurrently (local-scout plus normal non-local sub-agents); non-local sub-agents may run in parallel only within that cap. If more are running, cancel/interrupt the extras and continue with at most one `local-scout`. `tester-phase-a` launches no sub-agents at all.
+- **Default-first offload rule:** Treat `local-scout` as the **default first step** for read-only work so frontier context stays minimal and focused on planning, reasoning, and code edits. Use it extensively, **sequentially (one `local-scout` at a time)** for independent areas:
   - Codebase exploration, locating symbol definitions/call sites, tracing imports/shims, and mapping module boundaries.
   - Reading and distilling source files, `tests/core/`, configs, `.reference/` material, git diffs, and verbose pytest/ruff/mypy logs into compact, evidence-backed summaries.
   - Pre-edit impact checks and post-edit diff/hygiene verification before the frontier model inspects the specific lines to change.
@@ -66,7 +68,7 @@ Verified in global OpenCode config (`brilliance-local` provider). **Available to
 - **CLI-first + Reference Caching:** Use native CLI tools (`git`, `rg`, `pytest`, `ruff`, `mypy`; `gh` is not on PATH here) for standard local/GitHub operations. All global MCPs are available for discovery/research; whenever a useful paper/repo is found, download/clone it into `.reference/` so it is never fetched repeatedly.
 - **Git-SHA Evidence Receipts:** Every pass claim in `.opencode/progress/synced.md` must record `git rev-parse HEAD`, exact command, exit code, and pass/skip counts. Any new edit or commit invalidates prior receipts.
 - **Git approval and state sync:** Follow `.opencode/rules.md` §1c for the exact approval, hook, and `STATE.md` requirements.
-- **Git hooks:** `.githooks/pre-commit` and `pre-push` must run the same full gate as CI. Activate only after the local gate passes. Never bypass with `--no-verify` once active.
+- **Git hooks:** `.githooks/pre-commit` and `pre-push` must run the same full gate as CI and **always block** the commit/push (non-zero exit) when the gate fails or the tree differs from what the gate validated. Activate only after the local gate passes. Never bypass with `--no-verify` once active.
 - **Git transport:** Native Windows Git in PowerShell (HTTPS remote); hooks run under Git's `sh` — interpreter resolved as `python` then `python3`.
 - **Local-only directories:** `.opencode/progress/` and `.reference/` stay gitignored.
 - **Secrets rule:** Never read or display `.env` contents or secret values; inspect key names only when needed.
@@ -82,7 +84,7 @@ Use the local Windows workstation and the approved GitHub Actions CI workflow. S
 | Workstation (Windows) | Native Windows Git + PowerShell; OpenCode v2.6.7 | Repo root `C:\Code\wafer-defect-stochastic-analyzer`; all outputs confined there |
 | `.venv` | CPython 3.12.13 via `uv venv --python 3.12` | pip module absent (uv-managed); use `uv pip` / future `uv sync` |
 
-- **Local quality gate:** `.githooks/quality_gate.py`; use the active contract for its scope and verification commands.
+- **Local quality gate:** `.githooks/quality_gate.py`; use the active contract for its scope and verification commands. Role-scoped local variants: `--exclude-tester-tests` (Implementer) and `--exclude-implementer-tests` (Tester); the unflagged full gate is reserved to hooks, CI, and the Orchestrator.
 - **Root confinement:** All authoring, temp scripts, and outputs stay strictly inside `C:\Code\wafer-defect-stochastic-analyzer`.
 
 ---
