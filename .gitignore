@@ -37,6 +37,8 @@ scripts/temp/
 .uvpython/
 
 # Local workflow receipts and references
+# .opencode/rules.md is local-only and must never be pushed
+.opencode/rules.md
 .opencode/progress/
 .reference/
 .env
