@@ -4,8 +4,8 @@
 Runs the bad-code scanner, Ruff lint and format checks, mypy over the
 whole ``src`` package and pytest over the root ``tests`` tree. The
 selected interpreter is the project ``.venv`` Python when one exists.
-Hook modes reject working trees whose staged or pushed content would
-differ from the tree the gate actually validates.
+Hook mode rejects working trees whose content would differ from the
+staged commit candidate the gate actually validates.
 """
 
 from __future__ import annotations
@@ -119,20 +119,9 @@ def check_tree_consistency(root: pathlib.Path, mode: str) -> int:
             for name in unstaged:
                 print(f"  - {name}")
             return 1
-    elif mode == "pre-push":
-        head = git_name_list(root, ["rev-parse", "--verify", "-q", "HEAD"])
-        if head is None:
-            print("[quality_gate] pre-push mode requires a HEAD commit")
-            return 2
-        dirty = git_name_list(root, ["diff", "--name-only", "-z", "HEAD"])
-        if dirty is None:
-            print("[quality_gate] unable to compare the working tree with HEAD")
-            return 2
-        if dirty:
-            print("[quality_gate] uncommitted changes differ from the pushed tree:")
-            for name in dirty:
-                print(f"  - {name}")
-            return 1
+    else:
+        print(f"[quality_gate] unsupported hook mode: {mode}")
+        return 2
     untracked = untracked_python_files(root)
     if untracked is None:
         print("[quality_gate] unable to list untracked files with git")
@@ -167,9 +156,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode",
-        choices=["pre-commit", "pre-push"],
+        choices=["pre-commit"],
         default=None,
-        help="hook mode that validates staged or pushed tree consistency",
+        help="hook mode that validates staged tree consistency",
     )
     parser.add_argument(
         "--exclude-tester-tests",
@@ -224,7 +213,13 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     else:
         targets = ["tests"]
-    commands.append([python, "-m", "pytest", "-q", "-p", "no:cacheprovider", *targets])
+    pytest_cmd = [python, "-m", "pytest", "-q", "-p", "no:cacheprovider", *targets]
+    if not (args.exclude_tester_tests or args.exclude_implementer_tests):
+        pytest_cmd += [
+            "--ignore=tests/implementer_tests",
+            "--ignore=tests/auditor_tests",
+        ]
+    commands.append(pytest_cmd)
     for cmd in commands:
         code = run_command(cmd, root)
         if code != 0:

@@ -37,10 +37,15 @@ scripts/temp/
 .uvpython/
 
 # Local workflow receipts and references
-# .opencode/rules.md is local-only and must never be pushed
+# Workflow setup is local-only except AGENTS.md and .opencode/skills/: never push these
 .opencode/rules.md
+.opencode/project_plan.md
+.opencode/STATE.md
 .opencode/progress/
+opencode.json
 .reference/
+tests/implementer_tests/
+tests/auditor_tests/
 .env
 .env.*
 *credentials*.json
