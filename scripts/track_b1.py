@@ -36,6 +36,8 @@ EXPECTED_PROTOCOL_COUNTS = {
     "protocol4": 147,
     "protocol5": 1504,
 }
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUTPUT_PATH = REPO_ROOT / "data" / "logs" / "report.json"
 PROTOCOL_ORDER = list(EXPECTED_PROTOCOL_COUNTS)
 TOLERANCE = 1e-10
 SOURCE_LABELS = ["Source0", "Source1"]
@@ -47,15 +49,15 @@ STUDENT_FEATURES = [
     "Lag_Delta_1",
     "Lag_Delta_2",
 ]
-MODULE_NAMES = [
-    "wafer_stochastic.dtmc",
-    "wafer_stochastic.ctmc",
-    "wafer_stochastic.gspn_pipeline",
-    "wafer_stochastic.engine",
-    "wafer_stochastic.hmm_solver",
-    "wafer_stochastic.hnmm_proxel",
-    "wafer_stochastic.features",
-    "wafer_stochastic.classifier",
+MODULE_SUFFIXES = [
+    "dtmc",
+    "ctmc",
+    "gspn_pipeline",
+    "engine",
+    "hmm_solver",
+    "hnmm_proxel",
+    "features",
+    "classifier",
 ]
 
 
@@ -313,7 +315,10 @@ def import_baseline(baseline_root):
     """Import the baseline package from an isolated checkout root.
 
     Args:
-        baseline_root: Checkout root containing ``src/wafer_stochastic``.
+        baseline_root: Checkout root containing ``src/chronochains``
+            (current package name) or ``src/wafer_stochastic`` (the
+            historical pinned-baseline package name). Modules are keyed
+            in the returned mapping under the historical names.
 
     Returns:
         Tuple of module mapping, protocol SHA-256 and protocol path.
@@ -324,7 +329,12 @@ def import_baseline(baseline_root):
     root = Path(baseline_root).resolve()
     if not root.is_dir():
         raise SetupError(f"baseline root does not exist: {root}")
-    package_dir = root / "src" / "wafer_stochastic"
+    package_name = (
+        "chronochains"
+        if (root / "src" / "chronochains").is_dir()
+        else "wafer_stochastic"
+    )
+    package_dir = root / "src" / package_name
     protocols_path = package_dir / "data" / "protocols.csv"
     if not package_dir.is_dir():
         raise SetupError(f"package directory missing: {package_dir}")
@@ -338,7 +348,8 @@ def import_baseline(baseline_root):
     for name in [
         key
         for key in list(sys.modules)
-        if key == "wafer_stochastic" or key.startswith("wafer_stochastic.")
+        if key in {"wafer_stochastic", "chronochains"}
+        or key.startswith(("wafer_stochastic.", "chronochains."))
     ]:
         del sys.modules[name]
     src_text = str(root / "src")
@@ -349,8 +360,9 @@ def import_baseline(baseline_root):
     try:
         import importlib
 
-        for module_name in MODULE_NAMES:
-            modules[module_name] = importlib.import_module(module_name)
+        for suffix in MODULE_SUFFIXES:
+            module = importlib.import_module(f"{package_name}.{suffix}")
+            modules[f"wafer_stochastic.{suffix}"] = module
     except Exception as exc:
         raise SetupError(f"baseline import failed: {exc}") from exc
     for module_name, module in modules.items():
@@ -384,7 +396,7 @@ def case_01_one_step_limiting(modules):
     matrix = [[0.6, 0.4], [0.3, 0.7]]
     system = dtmc_module.DTMC(["S0", "S1"], matrix, [1.0, 0.0])
     with (
-        capture_logs(["wafer_stochastic.dtmc"]) as records,
+        capture_logs(["wafer_stochastic.dtmc", "chronochains.dtmc"]) as records,
         capture_warnings() as caught,
     ):
         one_step = system.solve_transient(1)
@@ -441,7 +453,7 @@ def case_01_periodic_flip(modules):
         np.sum(np.abs(np.asarray(stationary) @ np.asarray(matrix) - stationary))
     )
     with (
-        capture_logs(["wafer_stochastic.dtmc"]) as records,
+        capture_logs(["wafer_stochastic.dtmc", "chronochains.dtmc"]) as records,
         capture_warnings() as caught,
     ):
         is_limiting = system.is_limiting_distribution(stationary)
@@ -481,7 +493,7 @@ def case_01_reducible_identity(modules):
         return system.solve_steady_state_power()
 
     with (
-        capture_logs(["wafer_stochastic.dtmc"]) as records,
+        capture_logs(["wafer_stochastic.dtmc", "chronochains.dtmc"]) as records,
         capture_warnings() as caught,
     ):
         from_source0 = power_from([1.0, 0.0])
@@ -613,7 +625,14 @@ def case_02_oversized_step(modules):
     exception_message = None
     result_list = None
     with (
-        capture_logs(["wafer_stochastic.ctmc", "wafer_stochastic.dtmc"]) as records,
+        capture_logs(
+            [
+                "wafer_stochastic.ctmc",
+                "chronochains.ctmc",
+                "wafer_stochastic.dtmc",
+                "chronochains.dtmc",
+            ]
+        ) as records,
         capture_warnings() as caught,
     ):
         try:
@@ -795,7 +814,7 @@ def case_04_large_step(modules):
     before = engine_snapshot(engine)
     exception_type = None
     exception_message = None
-    with capture_logs(["wafer_stochastic.engine"]):
+    with capture_logs(["wafer_stochastic.engine", "chronochains.engine"]):
         try:
             engine.run(total_time=1000.0)
         except FloatingPointError as exc:
@@ -1484,7 +1503,11 @@ def build_parser():
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline-root", required=True)
-    parser.add_argument("--output", required=True)
+    parser.add_argument(
+        "--output",
+        default=str(DEFAULT_OUTPUT_PATH),
+        help="output JSON report path (default: %(default)s)",
+    )
     parser.add_argument(
         "--phase",
         choices=["01", "02", "03", "04", "05", "06"],

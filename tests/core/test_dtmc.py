@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from wafer_stochastic.dtmc import DTMC
+from chronochains.dtmc import DTMC
 
 
 @pytest.fixture

@@ -181,15 +181,19 @@ def test_ruff_roots_order_and_phase_filtering(tmp_path: Path) -> None:
     """ruff_roots keeps base order then sorted existing phase src dirs."""
     mod = load_gate()
     root = tmp_path / "repo"
-    for entry in (*BASE_DIRS, "02_ctmc_kinetics/src", "01_dtmc_baseline/src"):
+    for entry in (
+        *BASE_DIRS,
+        "references/legacy/02_ctmc_kinetics/src",
+        "references/legacy/01_dtmc_baseline/src",
+    ):
         (root / entry).mkdir(parents=True, exist_ok=True)
     assert mod.ruff_roots(root) == [
         ".githooks",
         "scripts",
         "src",
         "tests",
-        "01_dtmc_baseline/src",
-        "02_ctmc_kinetics/src",
+        "references/legacy/01_dtmc_baseline/src",
+        "references/legacy/02_ctmc_kinetics/src",
     ]
 
 
@@ -792,15 +796,19 @@ def test_ruff_roots_excludes_phase_src_that_is_a_file(tmp_path: Path) -> None:
     mod = load_gate()
     root = _make_plain_root(
         tmp_path,
-        dirs=(*BASE_DIRS, "01_dtmc_baseline", "02_ctmc_kinetics/src"),
-        files=("01_dtmc_baseline/src",),
+        dirs=(
+            *BASE_DIRS,
+            "references/legacy/01_dtmc_baseline",
+            "references/legacy/02_ctmc_kinetics/src",
+        ),
+        files=("references/legacy/01_dtmc_baseline/src",),
     )
     assert mod.ruff_roots(root) == [
         ".githooks",
         "scripts",
         "src",
         "tests",
-        "02_ctmc_kinetics/src",
+        "references/legacy/02_ctmc_kinetics/src",
     ]
 
 
@@ -809,14 +817,14 @@ def test_ruff_roots_excludes_base_entry_that_is_a_file(tmp_path: Path) -> None:
     mod = load_gate()
     root = _make_plain_root(
         tmp_path,
-        dirs=(".githooks", "src", "tests", "03_gspn_concurrency/src"),
+        dirs=(".githooks", "src", "tests", "references/legacy/03_gspn_concurrency/src"),
         files=("scripts",),
     )
     assert mod.ruff_roots(root) == [
         ".githooks",
         "src",
         "tests",
-        "03_gspn_concurrency/src",
+        "references/legacy/03_gspn_concurrency/src",
     ]
 
 
@@ -835,12 +843,12 @@ def test_ruff_roots_phase_ordering_sorted_after_base_with_gaps(
     root = _make_plain_root(
         tmp_path,
         dirs=(
-            "06_HnMM_advanced_inference/src",
+            "references/legacy/06_HnMM_advanced_inference/src",
             "tests",
-            "01_dtmc_baseline/src",
+            "references/legacy/01_dtmc_baseline/src",
             "src",
-            "02_ctmc_kinetics",
-            "03_gspn_concurrency/src",
+            "references/legacy/02_ctmc_kinetics",
+            "references/legacy/03_gspn_concurrency/src",
             "10_fake_phase/src",
             "scripts",
             ".githooks",
@@ -852,9 +860,9 @@ def test_ruff_roots_phase_ordering_sorted_after_base_with_gaps(
         "scripts",
         "src",
         "tests",
-        "01_dtmc_baseline/src",
-        "03_gspn_concurrency/src",
-        "06_HnMM_advanced_inference/src",
+        "references/legacy/01_dtmc_baseline/src",
+        "references/legacy/03_gspn_concurrency/src",
+        "references/legacy/06_HnMM_advanced_inference/src",
     ]
 
 
@@ -864,11 +872,15 @@ def test_ruff_roots_only_phase_src_when_no_base_dirs_present(
     """Phase src dirs are returned even when every base dir is absent."""
     mod = load_gate()
     root = _make_plain_root(
-        tmp_path, dirs=("02_ctmc_kinetics/src", "01_dtmc_baseline/src")
+        tmp_path,
+        dirs=(
+            "references/legacy/02_ctmc_kinetics/src",
+            "references/legacy/01_dtmc_baseline/src",
+        ),
     )
     assert mod.ruff_roots(root) == [
-        "01_dtmc_baseline/src",
-        "02_ctmc_kinetics/src",
+        "references/legacy/01_dtmc_baseline/src",
+        "references/legacy/02_ctmc_kinetics/src",
     ]
 
 
@@ -967,14 +979,20 @@ def test_main_ruff_commands_exclude_phase_src_file_and_use_fake_cwd(
     mod, fake_root, calls = _setup_main(
         tmp_path,
         monkeypatch,
-        dirs=("tests/core", "01_dtmc_baseline/src"),
+        dirs=("tests/core", "references/legacy/01_dtmc_baseline/src"),
     )
-    phase_file = fake_root / "02_ctmc_kinetics" / "src"
+    phase_file = fake_root / "references/legacy/02_ctmc_kinetics" / "src"
     phase_file.parent.mkdir(parents=True)
     phase_file.write_text("", encoding="utf-8")
     assert mod.main(["--exclude-implementer-tests"]) == 0
     assert len(calls) == 5
-    roots = [".githooks", "scripts", "src", "tests", "01_dtmc_baseline/src"]
+    roots = [
+        ".githooks",
+        "scripts",
+        "src",
+        "tests",
+        "references/legacy/01_dtmc_baseline/src",
+    ]
     assert calls[1][0] == [
         sys.executable,
         "-m",

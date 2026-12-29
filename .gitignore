@@ -14,6 +14,7 @@ cache/
 data/*.txt 
 data/labeled_dataset_combined.csv
 data/labeled_dataset_with_features.csv
+/data/logs/
 *.log
 
 # Testing & Coverage

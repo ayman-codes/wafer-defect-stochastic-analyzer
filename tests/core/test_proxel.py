@@ -1,6 +1,6 @@
 import pytest
 
-from wafer_stochastic.proxel_sim import Proxel, ProxelTree
+from chronochains.proxel_sim import Proxel, ProxelTree
 
 
 def test_proxel_sorting_order():

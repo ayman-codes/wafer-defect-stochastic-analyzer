@@ -140,7 +140,7 @@ def ruff_roots(root: pathlib.Path) -> list[str]:
     for name in [".githooks", "scripts", "src", "tests"]:
         if (root / name).is_dir():
             roots.append(name)
-    for phase_src in sorted(root.glob("0*/src")):
+    for phase_src in sorted(root.glob("references/legacy/0*/src")):
         if phase_src.is_dir():
             roots.append(phase_src.relative_to(root).as_posix())
     return roots

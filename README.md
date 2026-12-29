@@ -24,7 +24,7 @@ This project answers that question by reconstructing the hidden upstream dynamic
 
 ## System Architecture
 
-![system_description](./system_description.png)
+![system_description](./images/system_description.png)
 
 Two material flows merge at a quality gate. The engine processes this incomplete log to statistically identify the upstream machine responsible for an anomalous defect rate.
 
@@ -68,7 +68,7 @@ Each phase builds on its predecessor. By Phase 6, the system doesn't just model 
 
 ## Quick Start
 
-Canonical code lives in the installed `wafer_stochastic` package under `src/`; the phase folders keep thin script shims at their legacy paths. Run everything from the repository root (folder names start with a digit, so `python -m 01_…` does not work; invoke the script path instead).
+Canonical code lives in the installed `chronochains` package under `src/`; the legacy phase folders under `references/legacy/` keep thin script shims at their legacy paths. Run everything from the repository root (folder names start with a digit, so `python -m 01_…` does not work; invoke the script path instead).
 
 ```bash
 git clone https://github.com/ayman-codes/wafer-defect-stochastic-analyzer.git
@@ -78,10 +78,10 @@ python -m venv .venv
 pip install -e ".[dev]"
 
 # Phase 1 — DTMC baseline
-python 01_dtmc_baseline/src/main.py
+python references/legacy/01_dtmc_baseline/src/main.py
 
 # Phase 6 — HnMM capstone (XGBoost student); writes outputs/phase06/
-python 06_HnMM_advanced_inference/src/main.py
+python references/legacy/06_HnMM_advanced_inference/src/main.py
 
 # Test suites (core, implementer, tester)
 python -m pytest tests/
@@ -103,25 +103,26 @@ python -m pytest tests/
 
 ```
 wafer-defect-stochastic-analyzer/
-├── src/wafer_stochastic/      # Canonical package: dtmc, ctmc, hmm_solver,
+├── src/chronochains/      # Canonical package: dtmc, ctmc, hmm_solver,
 │                              # proxel_sim/engine/physics, hnmm_proxel/
 │                              # features/classifier, data/protocols.csv
-├── 01_dtmc_baseline/          # Legacy script shims + MCMC visualizer
-├── 02_ctmc_kinetics/          # Legacy shims + convergence sweep + rate diagram
-├── 03_gspn_concurrency/       # GSPN-inspired CTMC bridge shims + figures
-├── 04_proxel_state_exploration/ # Race-Age Proxel legacy shims
-├── 05_hmm_inference/          # Forward, Viterbi, Beam Search shims
-├── 06_HnMM_advanced_inference/ # HnMM labeling + XGBoost legacy shims
+├── references/legacy/         # Legacy phase shims + figures (01-06)
+│   ├── 01_dtmc_baseline/      # Legacy script shims + MCMC visualizer
+│   ├── 02_ctmc_kinetics/      # Legacy shims + convergence sweep + rate diagram
+│   ├── 03_gspn_concurrency/   # GSPN-inspired CTMC bridge shims + figures
+│   ├── 04_proxel_state_exploration/ # Race-Age Proxel legacy shims
+│   ├── 05_hmm_inference/      # Forward, Viterbi, Beam Search shims
+│   └── 06_HnMM_advanced_inference/ # HnMM labeling + XGBoost legacy shims
 ├── tests/                     # core/ (21 migrated) · implementer_tests/ · tester_tests/
 ├── scripts/bad_code_scanner.py
 ├── .githooks/                 # Shared quality gate + hook launchers
 ├── .github/workflows/quality.yml
 ├── pyproject.toml             # Single dependency/configuration source
-├── system_description.png     # Architecture diagram
+├── images/system_description.png # Architecture diagram
 └── LICENSE                    # MIT
 ```
 
-Phase folders contain thin re-export/script shims preserving legacy import names and entrypoint paths; implementations live in the package.
+The legacy phase folders under `references/legacy/` contain thin re-export/script shims preserving legacy import names and entrypoint paths; implementations live in the package.
 
 ---
 

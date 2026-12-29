@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from wafer_stochastic.ctmc import CTMC
+from chronochains.ctmc import CTMC
 
 
 @pytest.fixture

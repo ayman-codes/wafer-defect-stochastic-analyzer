@@ -116,10 +116,10 @@ def _protocol_bytes():
     try:
         from importlib.resources import files
 
-        resource = files("wafer_stochastic.data") / "protocols.csv"
+        resource = files("chronochains.data") / "protocols.csv"
         return resource.read_bytes()
     except (AttributeError, ImportError, OSError, TypeError, ValueError):
-        fallback = REPO_ROOT / "src" / "wafer_stochastic" / "data" / "protocols.csv"
+        fallback = REPO_ROOT / "src" / "chronochains" / "data" / "protocols.csv"
         return fallback.read_bytes()
 
 
@@ -162,7 +162,7 @@ def _make(cls, *args, **kwargs):
 
 def _dtmc(matrix, pi0):
     """Build a production DTMC solver by runtime discovery."""
-    module = importlib.import_module("wafer_stochastic.dtmc")
+    module = importlib.import_module("chronochains.dtmc")
     return _make(
         module.DTMC,
         [0, 1],
@@ -173,7 +173,7 @@ def _dtmc(matrix, pi0):
 
 def _ctmc(generator, pi0):
     """Build a production CTMC solver by runtime discovery."""
-    module = importlib.import_module("wafer_stochastic.ctmc")
+    module = importlib.import_module("chronochains.ctmc")
     return _make(
         module.CTMC,
         [0, 1],
@@ -184,7 +184,7 @@ def _ctmc(generator, pi0):
 
 def _hmm(p_matrix, emissions):
     """Build a production HMM solver by runtime discovery."""
-    module = importlib.import_module("wafer_stochastic.hmm_solver")
+    module = importlib.import_module("chronochains.hmm_solver")
     return _make(module.HMMSolver, [0, 1], np.asarray(p_matrix, dtype=float), emissions)
 
 
@@ -329,7 +329,7 @@ def test_gspn_reference_occupancy_and_throughputs_from_rates():
 
 def test_gspn_pipeline_runs_and_prints_dt_point_one_row():
     """The GSPN pipeline executes and prints a dt=0.1 row."""
-    module = importlib.import_module("wafer_stochastic.gspn_pipeline")
+    module = importlib.import_module("chronochains.gspn_pipeline")
     buffer = io.StringIO()
     with (
         redirect_stdout(buffer),
@@ -404,7 +404,7 @@ def test_hmm_tied_paths_share_probability_without_tie_break_requirement():
 
 def test_hmm_one_state_long_trace_raw_probabilities_and_log_likelihood():
     """One-state raw probabilities underflow while -T log 2 stays analytic."""
-    module = importlib.import_module("wafer_stochastic.hmm_solver")
+    module = importlib.import_module("chronochains.hmm_solver")
     solver = _make(module.HMMSolver, [0], np.array([[1.0]]), {0: {"OK": 0.5, "D": 0.5}})
     for length in (100, 1000, 1074, 1075, 1200):
         observations = ["OK"] * length
@@ -505,7 +505,7 @@ def test_explicit_replay_report_validation():
 
 def _proxel_engine(dt):
     """Build a fresh Phase 04 race-age engine."""
-    module = importlib.import_module("wafer_stochastic.engine")
+    module = importlib.import_module("chronochains.engine")
     return module.ProxelEngine(dt=dt)
 
 
@@ -585,8 +585,8 @@ def test_protocols_sha256_and_group_counts_match_contract():
 
 def test_phase06_student_boundary_receives_only_training_rows():
     """Captured train/predict frames prove no holdout rows leak into training."""
-    features_module = importlib.import_module("wafer_stochastic.features")
-    classifier_module = importlib.import_module("wafer_stochastic.classifier")
+    features_module = importlib.import_module("chronochains.features")
+    classifier_module = importlib.import_module("chronochains.classifier")
     train_rows = {
         "Time": [0.0, 150.0, 340.0, 470.0, 640.0, 790.0],
         "Result": ["OK", "OK", "D", "OK", "OK", "D"],
@@ -654,7 +654,7 @@ def test_phase06_student_boundary_receives_only_training_rows():
 
 def _teacher_labels(times, results):
     """Label one trace with a fresh beam teacher instance."""
-    module = importlib.import_module("wafer_stochastic.hnmm_proxel")
+    module = importlib.import_module("chronochains.hnmm_proxel")
     simulation = _make(
         module.ProxelSimulation,
         dt=1,

@@ -399,9 +399,9 @@ def _features_parity(cls):
 
 
 def test_canonical_reserved_solver_parity():
-    dtmc_module = importlib.import_module("wafer_stochastic.dtmc")
-    ctmc_module = importlib.import_module("wafer_stochastic.ctmc")
-    hmm_module = importlib.import_module("wafer_stochastic.hmm_solver")
+    dtmc_module = importlib.import_module("chronochains.dtmc")
+    ctmc_module = importlib.import_module("chronochains.ctmc")
+    hmm_module = importlib.import_module("chronochains.hmm_solver")
     _dtmc_parity(
         _find_class(dtmc_module, ("DTMC", "DiscreteMarkovChain", "MarkovChain"))
     )
@@ -412,9 +412,15 @@ def test_canonical_reserved_solver_parity():
 
 
 def test_legacy_shim_reserved_solver_parity():
-    dtmc_module = _load_legacy("01_dtmc_baseline/src/dtmc.py", "tester_legacy_dtmc")
-    ctmc_module = _load_legacy("02_ctmc_kinetics/src/ctmc.py", "tester_legacy_ctmc")
-    hmm_module = _load_legacy("05_hmm_inference/src/hmm_solver.py", "tester_legacy_hmm")
+    dtmc_module = _load_legacy(
+        "references/legacy/01_dtmc_baseline/src/dtmc.py", "tester_legacy_dtmc"
+    )
+    ctmc_module = _load_legacy(
+        "references/legacy/02_ctmc_kinetics/src/ctmc.py", "tester_legacy_ctmc"
+    )
+    hmm_module = _load_legacy(
+        "references/legacy/05_hmm_inference/src/hmm_solver.py", "tester_legacy_hmm"
+    )
     _dtmc_parity(
         _find_class(dtmc_module, ("DTMC", "DiscreteMarkovChain", "MarkovChain"))
     )
@@ -425,9 +431,10 @@ def test_legacy_shim_reserved_solver_parity():
 
 
 def test_canonical_and_legacy_phase06_features_parity():
-    canonical = importlib.import_module("wafer_stochastic.features")
+    canonical = importlib.import_module("chronochains.features")
     legacy = _load_legacy(
-        "06_HnMM_advanced_inference/src/features.py", "tester_legacy_features"
+        "references/legacy/06_HnMM_advanced_inference/src/features.py",
+        "tester_legacy_features",
     )
     _features_parity(
         _find_class(canonical, ("FeatureEngineer", "Features", "FeatureEngineering"))
@@ -438,13 +445,15 @@ def test_canonical_and_legacy_phase06_features_parity():
 
 
 def test_phase04_and_phase06_proxel_classes_stay_separate():
-    proxel_sim = importlib.import_module("wafer_stochastic.proxel_sim")
-    hnmm_proxel = importlib.import_module("wafer_stochastic.hnmm_proxel")
+    proxel_sim = importlib.import_module("chronochains.proxel_sim")
+    hnmm_proxel = importlib.import_module("chronochains.hnmm_proxel")
     legacy04 = _load_legacy(
-        "04_proxel_state_exploration/src/proxel.py", "tester_legacy04_proxel"
+        "references/legacy/04_proxel_state_exploration/src/proxel.py",
+        "tester_legacy04_proxel",
     )
     legacy06 = _load_legacy(
-        "06_HnMM_advanced_inference/src/proxel.py", "tester_legacy06_proxel"
+        "references/legacy/06_HnMM_advanced_inference/src/proxel.py",
+        "tester_legacy06_proxel",
     )
     pairs = [
         (proxel_sim.Proxel, hnmm_proxel.Proxel),
@@ -461,18 +470,19 @@ def test_phase04_and_phase06_proxel_classes_stay_separate():
 
 def test_legacy_phase06_entrypoints_are_importable():
     legacy_main = _load_legacy(
-        "06_HnMM_advanced_inference/src/main.py", "tester_legacy06_main"
+        "references/legacy/06_HnMM_advanced_inference/src/main.py",
+        "tester_legacy06_main",
     )
     assert callable(legacy_main.execute_pipeline)
     assert callable(legacy_main.generate_ground_truth)
-    canonical_main = importlib.import_module("wafer_stochastic.hnmm_pipeline")
+    canonical_main = importlib.import_module("chronochains.hnmm_pipeline")
     assert callable(canonical_main.execute_pipeline)
     assert callable(canonical_main.generate_ground_truth)
 
 
 def _phase04_classes():
-    engine_module = importlib.import_module("wafer_stochastic.engine")
-    physics_module = importlib.import_module("wafer_stochastic.physics")
+    engine_module = importlib.import_module("chronochains.engine")
+    physics_module = importlib.import_module("chronochains.physics")
     return engine_module.ProxelEngine, physics_module.NormalHazard
 
 
@@ -540,7 +550,7 @@ def test_phase04_shim_reports_failure_and_exits_nonzero():
     driver.write_text(
         "import runpy\n"
         "import sys\n"
-        "from wafer_stochastic.engine import ProxelEngine\n"
+        "from chronochains.engine import ProxelEngine\n"
         "def _fail(self):\n"
         "    raise FloatingPointError('tester induced non-finite rate')\n"
         "ProxelEngine.step = _fail\n"
@@ -579,7 +589,7 @@ def _labels(frame):
 
 
 def test_phase06_cache_is_input_sensitive_and_mode_isolated(tmp_path):
-    hnmm_proxel = importlib.import_module("wafer_stochastic.hnmm_proxel")
+    hnmm_proxel = importlib.import_module("chronochains.hnmm_proxel")
     simulation_cls = hnmm_proxel.ProxelSimulation
     trace_a = _trace([0, 150, 300, 450, 600], ["OK", "D", "OK", "D", "OK"])
     trace_b = _trace([0, 15, 30, 45, 60], ["D", "OK", "D", "OK", "D"])
@@ -613,7 +623,7 @@ def test_phase06_cache_is_input_sensitive_and_mode_isolated(tmp_path):
 
 
 def test_phase06_corrupt_cache_entries_are_rejected_and_recomputed(tmp_path):
-    hnmm_proxel = importlib.import_module("wafer_stochastic.hnmm_proxel")
+    hnmm_proxel = importlib.import_module("chronochains.hnmm_proxel")
     simulation_cls = hnmm_proxel.ProxelSimulation
     trace_a = _trace([0, 150, 300, 450, 600], ["OK", "D", "OK", "D", "OK"])
     expected = _labels(simulation_cls(1.0, cache_dir=None).memorize(trace_a.copy()))
@@ -636,7 +646,7 @@ def test_phase06_corrupt_cache_entries_are_rejected_and_recomputed(tmp_path):
 
 
 def test_phase06_no_cache_mode_writes_no_cache_directory(tmp_path, monkeypatch):
-    hnmm_proxel = importlib.import_module("wafer_stochastic.hnmm_proxel")
+    hnmm_proxel = importlib.import_module("chronochains.hnmm_proxel")
     simulation_cls = hnmm_proxel.ProxelSimulation
     monkeypatch.chdir(tmp_path)
     trace_a = _trace([0, 150, 300, 450, 600], ["OK", "D", "OK", "D", "OK"])
@@ -649,10 +659,10 @@ def _bundled_protocols_text():
     try:
         from importlib.resources import files
 
-        resource = files("wafer_stochastic") / "data" / "protocols.csv"
+        resource = files("chronochains") / "data" / "protocols.csv"
         return resource.read_bytes().decode("utf-8")
     except (AttributeError, ImportError, OSError, TypeError, ValueError):
-        fallback = REPO_ROOT / "src" / "wafer_stochastic" / "data" / "protocols.csv"
+        fallback = REPO_ROOT / "src" / "chronochains" / "data" / "protocols.csv"
         return fallback.read_bytes().decode("utf-8")
 
 
@@ -688,7 +698,7 @@ def _write_protocols_csv(path, groups):
 
 
 def test_execute_pipeline_fresh_compute_overwrites_stale_outputs(tmp_path):
-    hnmm_pipeline = importlib.import_module("wafer_stochastic.hnmm_pipeline")
+    hnmm_pipeline = importlib.import_module("chronochains.hnmm_pipeline")
     output_dir = tmp_path / "outputs"
     output_dir.mkdir()
     stale = "Time,Result,Source_Label,Original_File\n1,OK,0,protocol1\n"
@@ -720,7 +730,7 @@ def test_execute_pipeline_fresh_compute_overwrites_stale_outputs(tmp_path):
 
 
 def test_execute_pipeline_rejects_malformed_inputs_without_publishing(tmp_path):
-    hnmm_pipeline = importlib.import_module("wafer_stochastic.hnmm_pipeline")
+    hnmm_pipeline = importlib.import_module("chronochains.hnmm_pipeline")
     cases = {
         "empty_rows": "Original_File,Time,Result\n",
         "unordered": "Original_File,Time,Result\nprotocol1,100,OK\nprotocol1,90,D\n",
@@ -751,7 +761,7 @@ def _synthetic_rows(count, start):
 
 
 def test_generate_ground_truth_from_protocols_directory_resets_protocols(tmp_path):
-    hnmm_pipeline = importlib.import_module("wafer_stochastic.hnmm_pipeline")
+    hnmm_pipeline = importlib.import_module("chronochains.hnmm_pipeline")
     only_dir = tmp_path / "only"
     both_dir = tmp_path / "both"
     only_dir.mkdir()
@@ -779,7 +789,7 @@ def test_generate_ground_truth_from_protocols_directory_resets_protocols(tmp_pat
 
 
 def test_generate_ground_truth_from_legacy_text_directory(tmp_path):
-    hnmm_pipeline = importlib.import_module("wafer_stochastic.hnmm_pipeline")
+    hnmm_pipeline = importlib.import_module("chronochains.hnmm_pipeline")
     data_dir = tmp_path / "legacy"
     data_dir.mkdir()
 
@@ -832,6 +842,18 @@ def _make_fixture_repo(files):
     return root
 
 
+def _remove_fixture_repo(repo):
+    """Remove a fixture repo, retrying read-only git object files."""
+
+    def _retry_writable(func, path, exc):
+        Path(path).chmod(0o700)
+        func(path)
+
+    shutil.rmtree(repo, onexc=_retry_writable)
+    if repo.parent.is_dir() and not any(repo.parent.iterdir()):
+        repo.parent.rmdir()
+
+
 def _run_scanner(repo):
     return subprocess.run(
         [sys.executable, str(_scanner_path()), "--repo", str(repo)],
@@ -856,7 +878,7 @@ def test_scanner_clean_fixture_with_permitted_constructs_exits_zero():
     try:
         completed = _run_scanner(repo)
     finally:
-        shutil.rmtree(repo, ignore_errors=True)
+        _remove_fixture_repo(repo)
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
 
@@ -878,7 +900,7 @@ def test_scanner_reports_blockers_with_path_line_and_redacted_secret():
     try:
         completed = _run_scanner(repo)
     finally:
-        shutil.rmtree(repo, ignore_errors=True)
+        _remove_fixture_repo(repo)
     output = completed.stdout + completed.stderr
     credential_line = lines.index(f'    password = "{canary}"') + 1
     assert completed.returncode == 1, output
@@ -893,7 +915,7 @@ def test_scanner_blocks_conflict_markers():
     try:
         completed = _run_scanner(repo)
     finally:
-        shutil.rmtree(repo, ignore_errors=True)
+        _remove_fixture_repo(repo)
     output = completed.stdout + completed.stderr
     assert completed.returncode == 1, output
     assert "conflicted.py:" in output

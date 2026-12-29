@@ -31,8 +31,8 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-wafer_stochastic = ["data/*.csv"]
-"wafer_stochastic.data" = ["*.csv"]
+chronochains = ["data/*.csv"]
+"chronochains.data" = ["*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from wafer_stochastic.features import FeatureEngineer
+from chronochains.features import FeatureEngineer
 
 
 @pytest.fixture

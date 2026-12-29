@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from wafer_stochastic.hmm_solver import HMMSolver
+from chronochains.hmm_solver import HMMSolver
 
 
 @pytest.fixture
